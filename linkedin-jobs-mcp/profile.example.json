@@ -1,0 +1,20 @@
+{
+  "firstName": "Jane",
+  "lastName": "Doe",
+  "email": "jane@example.com",
+  "phone": "4045550100",
+  "phoneCountry": "United States (+1)",
+  "city": "Atlanta, Georgia, United States",
+  "resumePath": "/Users/jane/Documents/Jane-Doe-Resume.pdf",
+  "answers": {
+    "authorized to work": "Yes",
+    "sponsorship": "No",
+    "years of experience": "3",
+    "years of work experience with SQL": "4",
+    "willing to relocate": "No",
+    "comfortable commuting": "Yes",
+    "desired salary": "75000",
+    "linkedin profile": "https://www.linkedin.com/in/your-handle",
+    "how did you hear": "LinkedIn"
+  }
+}
