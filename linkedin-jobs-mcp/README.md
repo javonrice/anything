@@ -8,9 +8,29 @@ An MCP server that lets Claude find new LinkedIn jobs and help you apply to them
 
 > ⚠️ LinkedIn's User Agreement doesn't allow automated activity on its site, and accounts that apply too fast can be restricted. This server keeps you in the loop: you approve every submission, it uses a visible browser you log into yourself, and searching runs logged out. Still, use it at a human pace (a handful of applications at a time, not hundreds), and use it at your own risk.
 
-## Setup
+## Two ways to run it
 
-Requires Node 18+.
+| | Cloudflare (`cloudflare/`) | Local (`src/`) |
+|---|---|---|
+| Works in | Claude on the web, phone and desktop | Claude Desktop / Claude Code on your computer |
+| Search, details, saved searches, new jobs | ✅ | ✅ |
+| Applying | Gives you the apply link; logs what you applied to | Fills Easy Apply forms in a browser, submits after you OK it |
+
+### Cloudflare (Claude chat connector)
+
+```bash
+cd cloudflare && npm install
+npx wrangler deploy                      # creates the Worker and its KV storage
+npx wrangler secret put MCP_TOKEN        # paste a long random string
+```
+
+Then in Claude: **Settings → Connectors → Add custom connector**, and use the URL
+`https://linkedin-jobs-mcp.<your-subdomain>.workers.dev/mcp/<MCP_TOKEN>`.
+Anyone with that URL can use the connector, so keep it private. To change it, run `wrangler secret put MCP_TOKEN` again.
+
+## Local setup
+
+Requires Node 18+. The quickest way is `npm run setup`, which installs everything, creates your profile file and adds the server to Claude Desktop. Or do it by hand:
 
 ```bash
 git clone <this repo> && cd linkedin-jobs-mcp
