@@ -6,7 +6,8 @@
   "scripts": {
     "build": "tsc",
     "start": "node dist/index.js",
-    "prepare": "npm run build"
+    "prepare": "npm run build",
+    "setup": "node scripts/setup.mjs"
   },
   "license": "MIT",
   "dependencies": {

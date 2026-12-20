@@ -1,0 +1,7 @@
+{
+  "name": "linkedin-jobs-mcp",
+  "main": "src/worker.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "kv_namespaces": [{ "binding": "JOBS_KV" }]
+}
