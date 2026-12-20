@@ -11,11 +11,74 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import { z } from "zod";
-import { getJobDetails, searchJobs, type SearchParams } from "../../src/search.js";
+import { getJobDetails, RateLimitedError, searchJobs, setRetryDelays, type SearchParams } from "../../src/search.js";
+import { searchAdzuna, searchRemotive, type FallbackJob } from "./fallback.js";
+
+// LinkedIn often blocks Cloudflare's IPs outright; long retries only make Claude wait.
+setRetryDelays([2000]);
 
 interface Env {
   JOBS_KV: KVNamespace;
   MCP_TOKEN: string;
+  ADZUNA_APP_ID?: string;
+  ADZUNA_APP_KEY?: string;
+  ADZUNA_COUNTRY?: string;
+}
+
+interface SearchResult {
+  source: string;
+  note?: string;
+  jobs: Array<Record<string, unknown>>;
+}
+
+const CACHE_TTL_S = 900;
+
+/** LinkedIn first; if it refuses, sources with public APIs. Results are cached for 15 minutes. */
+async function findJobs(env: Env, p: SearchParams): Promise<SearchResult> {
+  const cacheKey = `cache:${JSON.stringify(p)}`;
+  const cached = await env.JOBS_KV.get<SearchResult>(cacheKey, "json");
+  if (cached) return cached;
+
+  let result: SearchResult;
+  try {
+    result = { source: "linkedin", jobs: (await searchJobs(p)).map((j) => ({ ...j, source: "linkedin" })) };
+  } catch (err) {
+    if (!(err instanceof RateLimitedError)) throw err;
+    const wantsRemote = p.workplace?.includes("remote") || /remote/i.test(p.location ?? "");
+    const used: string[] = [];
+    const jobs: FallbackJob[] = [];
+    const problems: string[] = [];
+    if (env.ADZUNA_APP_ID && env.ADZUNA_APP_KEY) {
+      try {
+        jobs.push(...(await searchAdzuna(p, env.ADZUNA_APP_ID, env.ADZUNA_APP_KEY, env.ADZUNA_COUNTRY || "us")));
+        used.push("Adzuna");
+      } catch (e: any) {
+        problems.push(e.message);
+      }
+    }
+    if (wantsRemote || used.length === 0) {
+      try {
+        jobs.push(...(await searchRemotive(p)));
+        used.push("Remotive (remote jobs only)");
+      } catch (e: any) {
+        problems.push(e.message);
+      }
+    }
+    if (used.length === 0) {
+      throw new Error(`LinkedIn is blocking searches from this server, and the backup sources failed (${problems.join("; ")}).`);
+    }
+    const setupHint =
+      env.ADZUNA_APP_ID && env.ADZUNA_APP_KEY
+        ? ""
+        : " For non-remote jobs, the owner can add free Adzuna API keys (ADZUNA_APP_ID / ADZUNA_APP_KEY) to the Worker.";
+    result = {
+      source: used.join(" + "),
+      note: `LinkedIn is blocking searches from this server right now, so these results come from ${used.join(" and ")}. Each job's url is where to read more and apply; get_job_details only works for LinkedIn jobs.${setupHint}`,
+      jobs: jobs.slice(0, p.limit ?? 25) as unknown as Array<Record<string, unknown>>,
+    };
+  }
+  await env.JOBS_KV.put(cacheKey, JSON.stringify(result), { expirationTtl: CACHE_TTL_S });
+  return result;
 }
 
 interface SavedSearch {
@@ -78,16 +141,20 @@ function buildServer(env: Env): McpServer {
 
   server.tool(
     "search_jobs",
-    "Search LinkedIn job postings (public listings). Returns id, title, company, location, posted date and link.",
+    "Search job postings. Uses LinkedIn's public listings; if LinkedIn is blocking the server, falls back to Adzuna and Remotive and says so in `note`. Returns id, title, company, location, posted date and link.",
     searchShape,
-    async (a) => wrap(async () => json(await searchJobs(toParams(a)))),
+    async (a) => wrap(async () => json(await findJobs(env, toParams(a)))),
   );
 
   server.tool(
     "get_job_details",
     "Full details for one job: description, seniority, employment type, applicant count, whether it uses Easy Apply or an external site, and the link to apply.",
     { job_id: z.string().describe("Numeric LinkedIn job id from search results") },
-    async ({ job_id }) => wrap(async () => json(await getJobDetails(job_id))),
+    async ({ job_id }) =>
+      wrap(async () => {
+        if (!/^\d+$/.test(job_id)) throw new Error("Details are only available for LinkedIn jobs. For other sources, the search result already has the description and the url to apply.");
+        return json(await getJobDetails(job_id));
+      }),
   );
 
   server.tool(
@@ -131,10 +198,10 @@ function buildServer(env: Env): McpServer {
         const results: Record<string, unknown[]> = {};
         for (const s of searches) {
           const p = toParams(searchSchema.parse(s.params));
-          const jobs = await searchJobs({ ...p, sortBy: "recent", postedWithin: p.postedWithin ?? "week" });
-          const fresh = jobs.filter((j) => !seen[j.id]);
-          results[s.name] = fresh;
-          if (mark_seen !== false) for (const j of fresh) seen[j.id] = now;
+          const found = await findJobs(env, { ...p, sortBy: "recent", postedWithin: p.postedWithin ?? "week" });
+          const fresh = found.jobs.filter((j) => !seen[String(j.id)]);
+          results[s.name] = found.note ? [{ note: found.note }, ...fresh] : fresh;
+          if (mark_seen !== false) for (const j of fresh) seen[String(j.id)] = now;
         }
         if (mark_seen !== false) {
           const trimmed = Object.fromEntries(Object.entries(seen).sort((a, b) => b[1].localeCompare(a[1])).slice(0, SEEN_LIMIT));
@@ -157,7 +224,7 @@ function buildServer(env: Env): McpServer {
     async ({ job_id, title, company, status, note }) =>
       wrap(async () => {
         const all = await read<ApplicationRecord[]>("applications", []);
-        const rec = { jobId: job_id, title, company, url: `https://www.linkedin.com/jobs/view/${job_id}/`, status: status ?? "applied", at: new Date().toISOString(), note };
+        const rec = { jobId: job_id, title, company, url: /^\d+$/.test(job_id) ? `https://www.linkedin.com/jobs/view/${job_id}/` : "", status: status ?? "applied", at: new Date().toISOString(), note };
         all.push(rec);
         await write("applications", all);
         return json(rec);

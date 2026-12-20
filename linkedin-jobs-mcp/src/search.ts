@@ -13,7 +13,11 @@ let lastRequest = 0;
 export class RateLimitedError extends Error {}
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
-const RETRY_DELAYS_MS = [10_000, 30_000];
+let RETRY_DELAYS_MS = [10_000, 30_000];
+/** Hosts whose IPs LinkedIn blocks outright (e.g. Cloudflare) gain nothing from long retries. */
+export function setRetryDelays(ms: number[]) {
+  RETRY_DELAYS_MS = ms;
+}
 
 async function get(url: string): Promise<string> {
   const wait = lastRequest + MIN_GAP_MS - Date.now();
