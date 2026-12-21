@@ -54,7 +54,7 @@ pre{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:
 <main>
 <section id="left"><div id="panel"></div><div id="svgWrap"><svg id="svg" aria-label="Line tracing canvas"></svg></div><div id="legend"></div></section>
 <section id="right">
-<div id="vbar"><button id="vPaint" class="on">Paint</button><button id="vWire">Show faces</button><button id="vLines" class="on">Show lines</button><button id="vFront">Front ¾</button><button id="vRear">Rear ¾</button><button id="vSideCam">Side</button></div>
+<div id="vbar"><button id="vPaint" class="on">Paint</button><button id="vWire">Show faces</button><button id="vLines">Show lines</button><button id="vFront">Front ¾</button><button id="vRear">Rear ¾</button><button id="vSideCam">Side</button></div>
 <div id="view"><canvas id="c" aria-label="3D body preview"></canvas></div><div id="stats"></div></section>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -73,7 +73,7 @@ const DEF={name:'Ardent Vandal (1970-style muscle coupe test)',L:191.3,W:76.1,H:
   {id:'L4',name:'Lower tuck',col:'#c9a2ff',sharp:false,side:[[0,16.5],[12,14.2],[180,14.2],[191,16.5]],top:[[0,33.2],[10,36.7],[100,37.1],[184,36.6],[191,34.2]]},
   {id:'L5',name:'Rocker bottom',col:'#ff7ab8',sharp:true,side:[[0,14.5],[12,9.6],[180,9.6],[191,14.5]],top:[[0,31],[10,35],[100,35.6],[184,35],[191,32]]}],
  glass:{wind:[73,91],side:[80,122],back:[118,140]}};
-const PRESETS={modern:{"name":"Ardent Vandal Mk3 (modern muscle coupe, traced from a 2015-era drawing)","L":198,"W":75.8,"H":58.1,"WB":116,"FO":38.7,"tire":"245/40R20","lines":[{"id":"L0","name":"Centre line (roof, hood, deck)","col":"#7fd0ff","sharp":false,"top":null,"side":[[0,25],[1.5,30.5],[4,34],[7,35.6],[10,36.8],[16,38.6],[22.6,40],[30,40.8],[40,41.2],[55,41.1],[59.5,43.1],[65.7,46.3],[71.8,49.4],[78,52.3],[84,55.2],[90,56.8],[99.5,57.5],[110,58],[121,58.1],[130,57.8],[136,57.2],[142,55.9],[148,53.9],[154,51.1],[160,48.4],[164,46],[170,44.6],[180,43.6],[188,43.6],[192,43],[195,32],[198,28]]},{"id":"L1","name":"Top edge (fender top, roof rail, deck edge)","col":"#b8f5d0","sharp":true,"side":[[0,26],[3,33],[10,35.8],[20,38.2],[35,39.4],[50,40],[60,40.6],[64,41.6],[75,46.5],[86,51.6],[96,53],[120,53.1],[130,51.4],[138,47.2],[146,44.8],[170,44.2],[185,43.5],[192,41.5],[198,28]],"top":[[0,24],[4,29.5],[12,32.2],[40,33],[60,33.2],[64,31.6],[76,29.2],[88,27.4],[120,27.2],[130,29.6],[140,32.2],[160,32.5],[185,32],[194,29],[198,24]]},{"id":"L2","name":"Belt line (window bottom, deck crease)","col":"#ffd27a","sharp":true,"side":[[0,25.5],[3,32.5],[10,35.2],[20,37.5],[35,38.8],[50,39.4],[62,40.2],[80,40.4],[100,40.6],[122,40.9],[140,41.5],[160,41.7],[180,41.5],[190,41],[198,27.5]],"top":[[0,27],[4,31.5],[12,34.6],[40,35.8],[60,36.1],[68,33.9],[100,33.8],[120,33.7],[135,34.8],[150,35.5],[170,35.6],[188,34.4],[194,31.5],[198,26]]},{"id":"L3","name":"Side crease (widest)","col":"#ff9f8a","sharp":true,"side":[[0,24],[5,30.2],[20,31.3],[40,31.8],[80,32.1],[120,32.6],[135,34],[150,35.5],[170,36.1],[188,35.8],[195,31],[198,25]],"top":[[0,25],[3,31.5],[8,34.5],[15,36.6],[30,37.4],[60,37.9],[150,37.9],[175,37.6],[188,35.6],[193,33],[198,25]]},{"id":"L4","name":"Lower tuck","col":"#c9a2ff","sharp":false,"side":[[0,14],[8,10.5],[60,9.8],[130,9.7],[185,12],[198,16]],"top":[[0,23],[3,30],[8,33.2],[15,35.4],[30,36.2],[60,36.6],[150,36.6],[175,36.3],[188,34.4],[193,31.8],[198,23]]},{"id":"L5","name":"Rocker bottom","col":"#ff7ab8","sharp":true,"side":[[0,8.5],[8,7],[60,6.5],[130,6.3],[185,9.5],[198,15]],"top":[[0,21],[3,28],[8,31.5],[15,33.8],[30,34.6],[60,35],[150,35],[175,34.7],[188,32.8],[193,30],[198,21]]}],"glass":{"wind":[63,86],"side":[68,126],"back":[137,163]},"face":{"grille":[17,30.5],"lamps":"quadRoundInGrille","tail":[33,37],"bumperFront":7.5,"bumperRear":13,"bumpers":false,"spokes":10,"doors":[60,121],"accuracy":"Traced from a published 2015-era drawing: body outline 96.1% match (side, arches excluded), 98.5% (top); roofline mean error 0.24 in, 95% of points within 0.68 in."},"archGap":3.1},classic:DEF};
+const PRESETS={modern:{"name":"Ardent Vandal Mk3 (modern muscle coupe, traced from a 2015-era drawing)","L":198,"W":75.8,"H":58.1,"WB":116,"FO":38.7,"tire":"245/40R20","archGap":3.1,"lines":[{"id":"L0","name":"Centre line (hood bulge, roof, deck)","col":"#7fd0ff","sharp":false,"top":null,"side":[[0,31.6],[1.5,33.6],[4,35.2],[8,36.6],[16,38.9],[22.6,40.4],[30,41.3],[40,41.8],[52,41.8],[56,41.6],[59.5,43.1],[65.7,46.3],[71.8,49.4],[78,52.3],[84,55.2],[90,56.8],[99.5,57.5],[110,58],[121,58.1],[130,57.8],[136,57.2],[142,55.9],[148,53.9],[154,51.1],[160,48.4],[164,46],[170,44.6],[180,43.8],[188,43.8],[190,43.7],[192.5,43.5],[193.4,42.6],[193.9,38],[194.3,32.6],[196,31.8],[198,30]]},{"id":"Lb","name":"Hood bulge edge / roof centre panel","col":"#9fe7ff","sharp":false,"side":[[0,31.5],[1.5,33.2],[4,34.6],[8,35.9],[16,38.1],[22.6,39.6],[30,40.4],[40,40.8],[52,40.9],[56,41.2],[59.5,42.9],[65.7,46.1],[71.8,49.2],[78,52.1],[84,55],[90,56.6],[99.5,57.3],[110,57.8],[121,57.9],[130,57.6],[136,57],[142,55.7],[148,53.7],[154,50.9],[160,48.2],[164,45.8],[170,44.5],[180,43.7],[188,43.7],[190,43.6],[192.5,43.4],[193.4,42.5],[193.9,37.9],[194.3,32.5],[196,31.7],[198,29.9]],"top":[[0,8],[1.5,10],[4,11.5],[20,12],[50,12.5],[60,13],[90,14],[120,14],[150,14],[180,14],[192,13],[198,8]]},{"id":"L1","name":"Top edge (fender top, roof rail, deck edge)","col":"#b8f5d0","sharp":true,"side":[[0,31.4],[1.5,32.8],[4,34],[10,35.8],[20,38.2],[35,39.4],[50,40],[60,40.6],[64,41.6],[75,46.5],[86,51.6],[96,53],[120,53.1],[130,51.4],[138,47.2],[146,44.8],[170,44.2],[185,43.5],[185,43.5],[190,43.2],[193.2,42.2],[193.8,37.5],[194.3,32.4],[196,31.6],[198,29.8]],"top":[[0,14],[1.5,21],[4,27.5],[12,32.2],[40,33],[60,33.2],[64,31.6],[76,29.2],[88,27.4],[120,27.2],[130,29.6],[140,32.2],[160,32.5],[185,32],[192,30],[196,25],[198,14]]},{"id":"L2","name":"Belt line (window bottom, deck crease)","col":"#ffd27a","sharp":true,"side":[[0,31.2],[1.5,32.6],[4,33.6],[10,35.2],[20,37.5],[35,38.8],[50,39.4],[62,40.2],[80,40.4],[100,40.6],[122,40.9],[140,41.5],[160,41.7],[180,41.5],[180,41.5],[188,41.1],[193,40.2],[193.8,36.5],[194.3,32.2],[196,31.4],[198,29.6]],"top":[[0,15],[1.5,22],[4,29],[12,34.6],[40,35.8],[60,36.1],[68,33.9],[100,33.8],[120,33.7],[135,34.8],[150,35.5],[170,35.6],[188,34.4],[194,31.5],[197,26],[198,16]]},{"id":"L3","name":"Side crease (widest)","col":"#ff9f8a","sharp":true,"arch":true,"flare":0.7,"side":[[0,30],[1.5,30.4],[5,30.8],[20,31.3],[40,31.8],[80,32.1],[120,32.6],[135,34],[150,35.5],[170,36.1],[188,35.8],[193,33.8],[194.3,31.6],[196,30.8],[198,29]],"top":[[0,16],[1.5,24],[4.4,29.3],[7.5,33.9],[10.6,35.7],[15,36.6],[30,37.4],[60,37.9],[150,37.9],[175,37.6],[188,35.6],[193,33],[196,29],[198,17]]},{"id":"L4","name":"Lower tuck","col":"#c9a2ff","sharp":false,"arch":true,"flare":0.7,"side":[[0,14],[2,12.5],[8,10.5],[60,9.8],[130,9.7],[185,12],[195,12.8],[198,13.5]],"top":[[0,16],[1.5,23.5],[4.4,28.5],[7.5,33],[10.6,35],[15,35.9],[30,36.6],[60,37],[150,37],[175,36.7],[188,34.6],[193,32],[196,28],[198,16.5]]},{"id":"L5","name":"Rocker bottom","col":"#ff7ab8","sharp":true,"arch":true,"side":[[0,8.6],[2,8],[8,7],[60,6.5],[130,6.3],[185,9.2],[195,9.8],[198,10.5]],"top":[[0,14],[1.5,21],[4.4,26.5],[7.5,31],[10.6,33.4],[15,34.2],[30,34.8],[60,35],[150,35],[175,34.7],[188,32.8],[193,30],[196,26],[198,14]]}],"glass":{"wind":[62,86],"side":[66,136],"back":[137,164]},"face":{"style":"modern","spokes":10,"doors":[59,121],"accuracy":"Traced from a published 2015-era drawing: body outline 95.6% match (side, arches excluded), 99.0% (top); roofline mean error 0.31 in, 95% of points within 0.69 in."}},classic:DEF};
 let S=JSON.parse(JSON.stringify(PRESETS.modern)),tab='side',active='L1',img={side:null,top:null},calib=null;
 
 // ---------- curves ----------
@@ -84,7 +84,8 @@ let C={};
 function prep(){C={};S.lines.forEach(l=>{C[l.id]={s:cr(l.side),t:l.top?cr(l.top):null}})}
 function arch(x){const R=tireR(),AR=R+(S.archGap||1.8);let y=-1;[S.FO,S.FO+S.WB].forEach(w=>{const dx=x-w;if(Math.abs(dx)<AR)y=Math.max(y,R+Math.sqrt(AR*AR-dx*dx))});return y}
 // ring: list of [z,y] from top centre down to bottom centre
-function ring(x){const a=arch(x);const pts=S.lines.map((l,i)=>{let y=at(C[l.id].s,x),z=C[l.id].t?at(C[l.id].t,x):0;if(i>=3&&a>0)y=Math.max(y,a);return[z,y]});
+function flare(x){const R=tireR()+6;let f=0;[S.FO,S.FO+S.WB].forEach(w=>{const d=Math.abs(x-w);if(d<R)f=Math.max(f,0.5+0.5*Math.cos(Math.PI*d/R))});return f}
+function ring(x){const a=arch(x),fl=flare(x);const pts=S.lines.map((l,i)=>{let y=at(C[l.id].s,x),z=C[l.id].t?at(C[l.id].t,x):0;const ar=l.arch!==undefined?l.arch:i>=3;if(ar&&a>0)y=Math.max(y,a);if(l.flare)z+=l.flare*fl;return[z,y]});
   const b=pts[pts.length-1];pts.push([0,b[1]]);for(let i=1;i<pts.length;i++)if(pts[i][1]>pts[i-1][1]&&i<pts.length-1)pts[i][1]=pts[i-1][1];return pts}
 
 // ---------- 3D ----------
@@ -94,20 +95,22 @@ const SC=new THREE.Scene();SC.background=new THREE.Color('#0b0b10');
 const cam=new THREE.PerspectiveCamera(32,1,0.05,100);
 const ctl=new THREE.OrbitControls(cam,canvas);ctl.enableDamping=true;ctl.maxPolarAngle=Math.PI*0.49;ctl.minDistance=2.5;ctl.maxDistance=14;
 function camAt(p){cam.position.set(...p);ctl.target.set(0,0.6,0);ctl.update()}
-camAt([5.6,1.6,5.2]);
+camAt([5.2,1.15,4.6]);
 SC.add(new THREE.HemisphereLight('#dfe8ff','#1a1a22',0.35));
 const key=new THREE.DirectionalLight('#fff',2);key.position.set(3,7,4);key.castShadow=true;key.shadow.mapSize.set(1024,1024);Object.assign(key.shadow.camera,{left:-4,right:4,top:4,bottom:-4});SC.add(key);
-const pm=new THREE.PMREMGenerator(R),es=new THREE.Scene();es.background=new THREE.Color('#202028');
-[[0,6,0,10,'#fff'],[7,2.2,0,5,'#fff'],[-7,2.2,2,5,'#e6f7ee'],[0,2,-7,6,'#fff'],[0,2,7,6,'#ccd']].forEach(([x,y,z,s,c])=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(s,s/4),new THREE.MeshBasicMaterial({color:c,side:THREE.DoubleSide}));m.position.set(x,y,z);m.lookAt(0,0,0);es.add(m)});
+const pm=new THREE.PMREMGenerator(R),es=new THREE.Scene();
+{const c=document.createElement('canvas');c.width=8;c.height=256;const g=c.getContext('2d'),gr=g.createLinearGradient(0,0,0,256);gr.addColorStop(0,'#9aa3b2');gr.addColorStop(0.47,'#e9ecf2');gr.addColorStop(0.53,'#3a3c42');gr.addColorStop(1,'#0c0c10');g.fillStyle=gr;g.fillRect(0,0,8,256);
+ const dome=new THREE.Mesh(new THREE.SphereGeometry(20,32,16),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),side:THREE.BackSide}));es.add(dome)}
+[[0,7,0,12,2.5],[8,3,3,6,1.6],[-8,3,-3,6,1.6],[3,3,-8,7,1.4],[-3,3,8,7,1.4]].forEach(([x,y,z,w,h])=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({color:'#ffffff',side:THREE.DoubleSide}));m.position.set(x,y,z);m.lookAt(0,0,0);es.add(m)});
 SC.environment=pm.fromScene(es,0.04).texture;
 const fl=new THREE.Mesh(new THREE.CircleGeometry(10,64),new THREE.MeshStandardMaterial({color:'#08080b',roughness:0.7}));fl.rotation.x=-Math.PI/2;fl.receiveShadow=true;SC.add(fl);
-const M={paint:new THREE.MeshPhysicalMaterial({color:'#e0601a',metalness:0.45,roughness:0.3,clearcoat:1,clearcoatRoughness:0.03,side:THREE.DoubleSide,envMapIntensity:0.5}),
+const M={paint:new THREE.MeshPhysicalMaterial({color:'#d9480f',metalness:0.5,roughness:0.32,clearcoat:1,clearcoatRoughness:0.02,side:THREE.DoubleSide,envMapIntensity:1}),
  clay:new THREE.MeshStandardMaterial({color:'#9a9aa2',roughness:0.55,side:THREE.DoubleSide}),
- glass:new THREE.MeshPhysicalMaterial({color:'#0b1118',roughness:0.04,transparent:true,opacity:0.88,side:THREE.DoubleSide,clearcoat:1,envMapIntensity:0.8}),
+ glass:new THREE.MeshPhysicalMaterial({color:'#05080c',roughness:0.03,transparent:true,opacity:0.82,side:THREE.DoubleSide,clearcoat:1,envMapIntensity:0.8}),
  chrome:new THREE.MeshStandardMaterial({color:'#eceef2',metalness:1,roughness:0.08}),black:new THREE.MeshStandardMaterial({color:'#0a0a0c',roughness:0.5,metalness:0.3}),
  lamp:new THREE.MeshPhysicalMaterial({color:'#fffaf0',emissive:'#fff4d6',emissiveIntensity:0.3,roughness:0.05,clearcoat:1}),tail:new THREE.MeshPhysicalMaterial({color:'#8a0b0b',emissive:'#5a0000',emissiveIntensity:0.5,roughness:0.1,clearcoat:1}),
  tire:new THREE.MeshStandardMaterial({color:'#121214',roughness:0.88}),rim:new THREE.MeshStandardMaterial({color:'#c9ccd2',metalness:1,roughness:0.2}),well:new THREE.MeshStandardMaterial({color:'#040406',roughness:1})};
-let G=null,mode={wire:false,lines:true,clay:false};
+let G=null,mode={wire:false,lines:false,clay:false};
 const X=x=>(S.L/2-x)*IN;
 function build(){
   prep();if(G)SC.remove(G);G=new THREE.Group();SC.add(G);
@@ -120,16 +123,16 @@ function build(){
     for(const s of[1,-1]){const pos=[],pI=[],gI=[];
       xs.forEach((x,i)=>{for(let k=a;k<=b;k++){const[z,y]=rings[i][k];pos.push(X(x),y*IN,z*s*IN)}});
       for(let i=0;i<N;i++)for(let k=0;k<w-1;k++){const p=i*w+k,q=(i+1)*w+k,band=a+k,xm=(xs[i]+xs[i+1])/2;
-        const isG=(band===0&&(inZ(gz.wind,xm)||inZ(gz.back,xm)))||(band===1&&inZ(gz.side,xm)&&rings[i][1][1]-rings[i][2][1]>2.5);
+        const up=S.lines[band]&&S.lines[band].id,lo=S.lines[band+1]&&S.lines[band+1].id,i1=S.lines.findIndex(l=>l.id==='L1'),i2=S.lines.findIndex(l=>l.id==='L2');const isG=((up==='L0'||up==='Lb')&&(lo==='Lb'||lo==='L1')&&(inZ(gz.wind,xm)||inZ(gz.back,xm)))||(up==='L1'&&lo==='L2'&&inZ(gz.side,xm)&&rings[i][i1][1]-rings[i][i2][1]>2.5);
         const f=s>0?[p,q,q+1,p,q+1,p+1]:[p,q+1,q,p,p+1,q+1];(isG?gI:pI).push(...f)}
       const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setIndex([...pI,...gI]);geo.addGroup(0,pI.length,0);geo.addGroup(pI.length,gI.length,1);geo.computeVertexNormals();
       const me=new THREE.Mesh(geo,[body,M.glass]);me.castShadow=true;G.add(me);
       if(mode.wire){const wf=new THREE.LineSegments(new THREE.WireframeGeometry(geo),new THREE.LineBasicMaterial({color:'#000',transparent:true,opacity:0.35}));G.add(wf)}}}
   // nose and tail caps
-  [0,N].forEach(i=>{for(const s of[1,-1]){const pos=[],idx=[];rings[i].forEach(([z,y])=>pos.push(X(xs[i]),y*IN,z*s*IN));for(let k=1;k<K-1;k++)idx.push(K-1,k,k+1);const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();G.add(new THREE.Mesh(g,body))}});
+  [0,N].forEach(i=>{for(const s of[1,-1]){const pos=[],idx=[];rings[i].forEach(([z,y])=>pos.push(X(xs[i]),y*IN,z*s*IN));for(let k=1;k<K-1;k++)idx.push(K-1,k,k+1);const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);const gn=g.toNonIndexed();gn.computeVertexNormals();G.add(new THREE.Mesh(gn,body))}});
   // traced lines shown in 3D, like the vertex chains in the tutorial
   if(mode.lines)S.lines.forEach((l,li)=>{for(const s of[1,-1]){const p=xs.map((x,i)=>{const[z,y]=rings[i][li];return new THREE.Vector3(X(x),y*IN+0.002,z*s*IN)});G.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(p),new THREE.LineBasicMaterial({color:l.col})))}});
-  details(rings,xs);stats()}
+  (S.face&&S.face.style==='modern'?detailsModern:details)(rings,xs);stats()}
 function details(rings,xs){
   const box=(w,h,d,x,y,z,m)=>{const b=new THREE.Mesh(new THREE.BoxGeometry(d*IN,h*IN,w*IN),m);b.position.set(X(x),y*IN,z*IN);b.castShadow=true;G.add(b);return b};
   const lineAt=(id,x)=>{const r=ring(x),i=S.lines.findIndex(l=>l.id===id);return r[i]};
@@ -159,6 +162,81 @@ function details(rings,xs){
     const fm=lineAt('L3',6);box(0.4,1.4,3,6,fm[1]+1.5,s*(fm[0]+0.1),M.lamp);const rm=lineAt('L3',S.L-6);box(0.4,1.4,3,S.L-6,rm[1]+1.5,s*(rm[0]+0.1),M.tail);
     ((S.face&&S.face.doors)||[76,124]).forEach(x=>{const top=lineAt('L2',x),bot=lineAt('L5',x);box(0.3,top[1]-bot[1]-0.6,0.3,x,(top[1]+bot[1])/2,s*(lineAt('L3',x)[0]+0.08),M.black)})});
 }
+// ---------- shared helpers for detailed faces ----------
+function sideZ(x,y){const r=ring(x);for(let k=0;k<r.length-1;k++){const a=r[k],b=r[k+1];if(y<=a[1]&&y>=b[1]){const t=(a[1]-y)/((a[1]-b[1])||1);return a[0]+(b[0]-a[0])*t}}return r[0][0]}
+function planX(id,z,front,lim){const d=C[id].t;if(front){for(let x=0;x<=lim;x+=0.1)if(at(d,x)>=Math.abs(z))return x;return lim}for(let x=S.L;x>=lim;x-=0.1)if(at(d,x)>=Math.abs(z))return x;return lim}
+let hex=null;function hexTex(){if(hex)return hex;const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');g.fillStyle='#050506';g.fillRect(0,0,64,64);g.strokeStyle='#2a2a30';g.lineWidth=2.2;
+  for(let r=0;r<5;r++)for(let q=0;q<5;q++){const cx=q*16+(r%2?8:0),cy=r*14;g.beginPath();for(let k=0;k<6;k++){const a=Math.PI/3*k+Math.PI/6;g.lineTo(cx+7.5*Math.cos(a),cy+7.5*Math.sin(a))}g.closePath();g.stroke()}
+  hex=new THREE.CanvasTexture(c);hex.wrapS=hex.wrapT=THREE.RepeatWrapping;hex.repeat.set(14,2);return hex}
+function detailsModern(rings,xs){
+  const Mm={mesh:new THREE.MeshStandardMaterial({color:'#ffffff',map:hexTex(),roughness:0.6,metalness:0.4,side:THREE.DoubleSide}),gloss:new THREE.MeshPhysicalMaterial({color:'#060608',roughness:0.15,metalness:0.2,clearcoat:1,side:THREE.DoubleSide}),
+    satin:new THREE.MeshStandardMaterial({color:'#121216',roughness:0.55,side:THREE.DoubleSide}),halo:new THREE.MeshStandardMaterial({color:'#eaf4ff',emissive:'#dfeeff',emissiveIntensity:1.4}),
+    lens:new THREE.MeshPhysicalMaterial({color:'#9fb0c4',metalness:0.6,roughness:0.08,clearcoat:1,transparent:true,opacity:0.92}),led:new THREE.MeshStandardMaterial({color:'#ff2a2a',emissive:'#ff1010',emissiveIntensity:1.2}),
+    red:new THREE.MeshPhysicalMaterial({color:'#5a0606',emissive:'#3a0000',emissiveIntensity:0.6,roughness:0.1,clearcoat:1}),
+    rim:new THREE.MeshStandardMaterial({color:'#d4d7dc',metalness:1,roughness:0.22}),dark:new THREE.MeshStandardMaterial({color:'#2a2b2f',metalness:0.6,roughness:0.5}),
+    caliper:new THREE.MeshStandardMaterial({color:'#c4161c',roughness:0.35}),rotor:new THREE.MeshStandardMaterial({color:'#8d8f94',metalness:0.9,roughness:0.45}),amber:new THREE.MeshStandardMaterial({color:'#ffa21a',emissive:'#a05500',emissiveIntensity:0.5})};
+  const body=mode.clay?M.clay:M.paint;
+  const add=(geo,mat)=>{const m=new THREE.Mesh(geo,mat);m.castShadow=true;G.add(m);return m};
+  // slab that wraps around a curved face: front (dir=-1) or rear (dir=+1)
+  function wrap(zA,zB,y0,y1,xf,dir,depth,mat,n=60){const P=[],I=[],UV=[];for(let i=0;i<=n;i++){const z=zA+(zB-zA)*i/n,x0=xf(z),xo=x0+dir*depth;[[xo,y0],[xo,y1],[x0,y1],[x0,y0]].forEach(([x,y],k)=>{P.push(X(x),y*IN,z*IN);UV.push(i/n,k===0||k===3?0:1)})}
+    for(let i=0;i<n;i++){const a=i*4,b=a+4;I.push(a,b,b+1,a,b+1,a+1, a+1,b+1,b+2,a+1,b+2,a+2, a+3,b+3,b,a+3,b,a)}
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(UV,2));g.setIndex(I);g.computeVertexNormals();return add(g,mat)}
+  const nose=z=>planX('L3',z,true,14),noseLow=z=>planX('L4',z,true,14),wall=z=>Math.min(193.9,planX('L2',z,false,180)),bump=z=>planX('L4',z,false,180);
+  // orient helper: group facing outward from a curved face
+  function faceGroup(xf,z,y,dir,off){const g=new THREE.Group(),x=xf(z)+dir*off;g.position.set(X(x),y*IN,z*IN);const d=0.6,p1=[X(xf(z-d)),z-d],p2=[X(xf(z+d)),z+d];let tx=p2[0]-p1[0],tz=(p2[1]-p1[1])*IN;let nx=-tz,nz=tx;if(Math.sign(nx)!==-dir&&nx!==0){nx=-nx;nz=-nz}const a=Math.atan2(-nz,nx);g.rotation.y=a;G.add(g);return g}
+  // ---- FRONT: full-width grille box with four halo lamps, lower intake, chin ----
+  wrap(-33.3,33.3,24.4,31.3,nose,-1,0.12,Mm.mesh);
+  wrap(-34,34,23.5,24.4,nose,-1,1.1,Mm.gloss);wrap(-34,34,31.3,32.2,nose,-1,1.1,Mm.gloss);
+  [-1,1].forEach(s=>wrap(s>0?33.2:-34,s>0?34:-33.2,24.4,31.3,nose,-1,1.1,Mm.gloss,4));
+  [[-30.8,3.0],[-23.8,3.3],[23.8,3.3],[30.8,3.0]].forEach(([z,r])=>{const g=faceGroup(nose,z,27.9,-1,0.5);
+    const lens=new THREE.Mesh(new THREE.CylinderGeometry(r*IN,r*IN,0.8*IN,32),Mm.lens);lens.rotation.z=Math.PI/2;g.add(lens);
+    const halo=new THREE.Mesh(new THREE.TorusGeometry((r-0.35)*IN,0.28*IN,10,40),Mm.halo);halo.rotation.y=Math.PI/2;halo.position.x=0.42*IN;g.add(halo);
+    const core=new THREE.Mesh(new THREE.CylinderGeometry(r*0.45*IN,r*0.45*IN,0.9*IN,24),M.chrome);core.rotation.z=Math.PI/2;g.add(core);
+    const bez=new THREE.Mesh(new THREE.TorusGeometry(r*IN,0.25*IN,8,40),M.chrome);bez.rotation.y=Math.PI/2;bez.position.x=0.2*IN;g.add(bez)});
+  wrap(-26,26,11.2,16.8,noseLow,-1,0.1,Mm.mesh);wrap(-31,31,16.8,17.8,noseLow,-1,0.9,Mm.satin);wrap(-31,31,10.2,11.2,noseLow,-1,0.9,Mm.satin);
+  [-1,1].forEach(s=>{wrap(s>0?26:-31,s>0?31:-26,11.2,16.8,noseLow,-1,0.5,Mm.satin,8);wrap(s>0?20.6:-21.4,s>0?21.4:-20.6,11.2,16.8,noseLow,-1,0.7,Mm.gloss,2)});
+  wrap(-35,35,7.4,8.8,z=>planX('L5',z,true,14),-1,1.6,Mm.satin);
+  // hood: centre power bulge already in surface; add intake mouth and twin heat extractors
+  {const g=new THREE.Mesh(new THREE.BoxGeometry(4*IN,1.1*IN,14*IN),Mm.gloss);g.position.set(X(10),(at(C.L0.s,10)-0.1)*IN,0);g.rotation.z=0.18;G.add(g)}
+  [-1,1].forEach(s=>{const sh=new THREE.Shape([[0,0],[12,1.5],[12,7.5],[3,6]].map(([a,b])=>new THREE.Vector2(a,b)));const geo=new THREE.ShapeGeometry(sh);const m=new THREE.Mesh(geo,Mm.gloss);
+    const x0=17,zc=s*16.5;m.rotation.x=-Math.PI/2;m.scale.set(IN,IN*s,IN);const y=sideZ?Math.max(at(C.Lb.s,23),at(C.L1.s,23))+0.05:40;m.position.set(X(x0),y*IN,zc*IN);m.rotation.z=Math.PI;G.add(m)});
+  // ---- REAR: recessed full-width tail panel with racetrack lamp ring ----
+  wrap(-34,34,30.6,38.6,wall,1,0.25,Mm.gloss);
+  wrap(-33,33,37.1,37.7,wall,1,0.55,Mm.led);wrap(-33,33,31.5,32.1,wall,1,0.55,Mm.led);[-1,1].forEach(s=>wrap(s>0?32.4:-33,s>0?33:-32.4,31.5,37.7,wall,1,0.55,Mm.led,4));
+  [-1,1].forEach(s=>{wrap(s>0?16:-30.5,s>0?30.5:-16,32.6,36.6,wall,1,0.45,Mm.red);wrap(s>0?19.7:-20.3,s>0?20.3:-19.7,32.6,36.6,wall,1,0.5,Mm.gloss,2)});
+  {const g=new THREE.Mesh(new THREE.BoxGeometry(3.4*IN,0.7*IN,57*IN),body);g.position.set(X(191.4),44*IN,0);G.add(g)}
+  wrap(-10,10,20,26,bump,1,0.15,Mm.satin);wrap(-33,33,8,14.8,z=>planX('L5',z,false,180),1,0.4,Mm.satin);
+  [-1,1].forEach(s=>{const g=faceGroup(z=>planX('L5',z,false,180),s*21,12.3,1,0.6);const tip=new THREE.Mesh(new THREE.CylinderGeometry(2*IN,2*IN,2.5*IN,28,1,true),M.chrome);tip.rotation.z=Math.PI/2;g.add(tip);const inn=new THREE.Mesh(new THREE.CircleGeometry(1.7*IN,24),Mm.gloss);inn.rotation.y=-Math.PI/2;inn.position.x=0.4*IN;g.add(inn)});
+  // ---- SIDES: window trim, B-pillar, door seams, handle, mirrors, markers ----
+  function ribbonAlong(id,x0,x1,dy0,dy1,out,mat,n=60){const P=[],I=[];for(let i=0;i<=n;i++){const x=x0+(x1-x0)*i/n,r=ring(x),k=S.lines.findIndex(l=>l.id===id),[z,y]=r[k];for(const s of[1,-1])P.push(X(x),(y+dy0)*IN,s*(z+out)*IN,X(x),(y+dy1)*IN,s*(z+out)*IN)}
+    for(let i=0;i<n;i++)for(let s=0;s<2;s++){const a=i*4+s*2,b=a+4;I.push(a,b,b+1,a,b+1,a+1)}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setIndex(I);g.computeVertexNormals();return add(g,mat)}
+  ribbonAlong('L1',64,136,-0.9,0.05,0.12,Mm.gloss);ribbonAlong('L2',63,136,-0.1,0.8,0.15,Mm.gloss);
+  function vstrip(xTop,xBot,yTop,yBot,w,out,mat,n=24){const P=[],I=[];for(let i=0;i<=n;i++){const t=i/n,x=xTop+(xBot-xTop)*t,y=yTop+(yBot-yTop)*t,z=sideZ(x,y)+out;for(const s of[1,-1])P.push(X(x-w/2),y*IN,s*z*IN,X(x+w/2),y*IN,s*z*IN)}
+    for(let i=0;i<n;i++)for(let s=0;s<2;s++){const a=i*4+s*2,b=a+4;I.push(a,b,b+1,a,b+1,a+1)}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setIndex(I);g.computeVertexNormals();return add(g,mat)}
+  vstrip(121,122.2,at(C.L1.s,121)-0.5,at(C.L2.s,122)+0.3,1.6,0.25,Mm.gloss);
+  vstrip(58.8,60,at(C.L2.s,59)-0.3,7.6,0.25,0.05,Mm.gloss);vstrip(121,124.5,at(C.L2.s,121)-0.3,7.6,0.25,0.05,Mm.gloss);
+  vstrip(113.5,113.5,36.1,35.2,5,0.12,Mm.satin,2);
+  [-1,1].forEach(s=>{const zz=sideZ(82,41.5);const hs=new THREE.Mesh(new THREE.SphereGeometry(1,24,16),body);hs.scale.set(3.6*IN,2.6*IN,3.4*IN);hs.position.set(X(83),43*IN,s*40.2*IN);hs.castShadow=true;G.add(hs);
+    const arm=new THREE.Mesh(new THREE.BoxGeometry(2.5*IN,1.2*IN,4*IN),Mm.gloss);arm.position.set(X(81.5),41.8*IN,s*37*IN);G.add(arm);
+    const gl=new THREE.Mesh(new THREE.CircleGeometry(1,24),Mm.lens);gl.scale.set(2.2*IN,1.8*IN,1);gl.rotation.y=Math.PI/2*-1;gl.position.set(X(86.4),43*IN,s*40.2*IN);gl.rotation.y=Math.PI/2;G.add(gl);
+    vstrip(7,10.5,20,19.2,3.5,0.1,Mm.amber,2);vstrip(184,188,22.4,22,4,0.1,Mm.red,2)});
+  // ---- WHEELS: 20-inch ten-spoke, big brakes ----
+  const tr=tireR(),rr=+(S.tire.match(/R(\d{2})/i)||[0,20])[1]/2,tw=+(S.tire.match(/^(\d{3})/)||[0,245])[1]/25.4;
+  [S.FO,S.FO+S.WB].forEach((xw,ai)=>{const hw=at(C.L3.t,xw)+0.2;const wy0=7,wy1=2*tr+(S.archGap||2);const well=new THREE.Mesh(new THREE.BoxGeometry((2*tr+5)*IN,(wy1-wy0)*IN,(2*hw-10)*IN),M.well);well.position.set(X(xw),(wy0+wy1)/2*IN,0);G.add(well);
+    [1,-1].forEach(s=>{const g=new THREE.Group();g.position.set(X(xw),tr*IN,s*(hw-tw/2-0.4)*IN);G.add(g);const sf=s*tw/2;
+      const t=new THREE.Mesh(new THREE.TorusGeometry((tr+rr)/2*IN,(tr-rr)/2*IN,20,64),M.tire);t.scale.z=tw/(tr-rr)*0.98;t.castShadow=true;g.add(t);
+      const tread=new THREE.Mesh(new THREE.CylinderGeometry(tr*0.995*IN,tr*0.995*IN,tw*0.78*IN,64,1,true),M.tire);tread.rotation.x=Math.PI/2;g.add(tread);
+      const barrel=new THREE.Mesh(new THREE.CylinderGeometry(rr*IN,rr*IN,tw*0.9*IN,48,1,true),Mm.dark);barrel.rotation.x=Math.PI/2;g.add(barrel);
+      const lip=new THREE.Mesh(new THREE.TorusGeometry((rr-0.25)*IN,0.35*IN,10,64),Mm.rim);lip.position.z=sf*0.86*IN;g.add(lip);
+      const rot=new THREE.Mesh(new THREE.CylinderGeometry(7.4*IN,7.4*IN,1.1*IN,40),Mm.rotor);rot.rotation.x=Math.PI/2;rot.position.z=sf*0.25*IN;g.add(rot);
+      const cal=new THREE.Mesh(new THREE.BoxGeometry(5*IN,2.4*IN,2.2*IN),Mm.caliper);cal.position.set((ai?-1:1)*4.6*IN,4.6*IN,sf*0.42*IN);cal.rotation.z=(ai?1:-1)*0.6;g.add(cal);
+      for(let k=0;k<5;k++)for(const d of[-0.11,0.11]){const a=k*Math.PI*2/5+d,len=rr-3.6,sp=new THREE.Mesh(new THREE.BoxGeometry(len*IN,1.05*IN,1.3*IN),Mm.rim);sp.position.set(Math.cos(a)*(2.9+len/2)*IN,Math.sin(a)*(2.9+len/2)*IN,sf*0.72*IN);sp.rotation.z=a;g.add(sp)}
+      const hub=new THREE.Mesh(new THREE.CylinderGeometry(3.2*IN,3.4*IN,1.4*IN,30),Mm.rim);hub.rotation.x=Math.PI/2;hub.position.z=sf*0.74*IN;g.add(hub);
+      const cap=new THREE.Mesh(new THREE.CylinderGeometry(1.5*IN,1.5*IN,1.6*IN,24),Mm.gloss);cap.rotation.x=Math.PI/2;cap.position.z=sf*0.76*IN;g.add(cap)})});
+  // dark cabin so the glass reads as real tinted glass
+  {const cab=new THREE.Mesh(new THREE.BoxGeometry(46*IN,24*IN,50*IN),new THREE.MeshStandardMaterial({color:'#050506',roughness:1}));cab.position.set(X(104),40*IN,0);G.add(cab)}
+}
+
 function stats(){const r=[...Array(80)].map((_,i)=>ring(S.L*i/79));const H=Math.max(...r.map(q=>q[0][1])),Wd=2*Math.max(...r.flat().map(p=>p[0]));
   const rows=[['Length',S.L,S.L],['Width',S.W,Wd],['Height',S.H,H],['Wheelbase',S.WB,S.WB]].map(([n,t,m])=>{const e=Math.abs(m-t)/t*100;return`<tr><td>${n}</td><td>${t.toFixed(1)} in</td><td>${m.toFixed(1)} in</td><td class="${e<=2?'ok':'warn'}">${e.toFixed(1)}%</td></tr>`}).join('');
   $('stats').innerHTML=(S.face&&S.face.accuracy?`<div class="ok" style="font-size:13px;margin-bottom:4px">${S.face.accuracy}</div>`:'')+`<table><tr><th>Check</th><th>Target</th><th>Model</th><th>Off by</th></tr>${rows}</table>`;save()}
@@ -218,7 +296,7 @@ Object.entries(TABS).forEach(([id,t])=>$(id).onclick=()=>{tab=t;calib=null;Objec
 const tog=(id,k,inv)=>$(id).onclick=()=>{mode[k]=!mode[k];$(id).classList.toggle('on',inv?!mode[k]:mode[k]);build()};
 $('vPaint').onclick=()=>{mode.clay=!mode.clay;$('vPaint').classList.toggle('on',!mode.clay);$('vPaint').textContent=mode.clay?'Clay':'Paint';build()};
 tog('vWire','wire');tog('vLines','lines');
-$('vFront').onclick=()=>camAt([5.6,1.6,5.2]);$('vRear').onclick=()=>camAt([-5.6,1.7,5.2]);$('vSideCam').onclick=()=>camAt([0,0.9,8]);
+$('vFront').onclick=()=>camAt([5.2,1.15,4.6]);$('vRear').onclick=()=>camAt([-5.6,1.7,5.2]);$('vSideCam').onclick=()=>camAt([0,0.9,8]);
 function save(){window.claude?.hot?.snapshot?.(()=>({S,tab,active}))}
 function size(){const w=view.clientWidth,h=view.clientHeight;if(!w||!h)return;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
 new ResizeObserver(size).observe(view);
