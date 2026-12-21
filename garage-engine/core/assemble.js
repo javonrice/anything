@@ -17,7 +17,8 @@ const memo = (S, k, f) => { if (S[k.slot]?.key === k.key) return S[k.slot].val; 
 export function garage() { const store = {}; return { build: (d, c) => assemble(d, c, store[d.id] ??= {}) }; }
 
 export function defaults(d) {
-  return { car: d.id, paint: d.stock.paint, paint2: 'graphite', finish: 'metallic', scheme: 'solid', front: d.stock.front, rear: d.stock.rear, hood: 'stock', kit: 'none', flare: 'none', spoiler: 'none', mirrors: d.stock.mirrors, exhaust: d.stock.exhaust, roof: d.stock.roof, vinyl: 'bone', trim: d.stock.trim, tint: 25, wheel: d.stock.wheel, wheelFinish: d.stock.wheel === 'wire' ? 'chrome' : 'silver', caliper: 'steel', rim: d.stock.rim, tireW: d.stock.tireW, profile: d.stock.rim > 16 ? 45 : 70, whitewall: d.id === 'bellamar' ? 1 : 0, heightF: 0, heightR: 0, camber: 0, poke: 0, interior: d.id === 'bellamar' ? 'oxblood' : 'stone', plate: d.id === 'bellamar' ? 'SUNDAY' : 'KAIDO' };
+  const s = { paint2: 'graphite', finish: 'metallic', scheme: 'solid', hood: 'stock', kit: 'none', flare: 'none', spoiler: 'none', vinyl: 'bone', caliper: 'steel', whitewall: 0, interior: 'stone', plate: d.name.toUpperCase(), wheelFinish: 'silver', profile: 45, ...d.stock };
+  return { car: d.id, paint: s.paint, paint2: s.paint2, finish: s.finish, scheme: s.scheme, front: s.front, rear: s.rear, hood: s.hood, kit: s.kit, flare: s.flare, spoiler: s.spoiler, mirrors: s.mirrors, exhaust: s.exhaust, roof: s.roof, vinyl: s.vinyl, trim: s.trim, tint: 25, wheel: s.wheel, wheelFinish: s.wheelFinish, caliper: s.caliper, rim: s.rim, tireW: s.tireW, profile: s.profile, whitewall: s.whitewall, heightF: 0, heightR: 0, camber: 0, poke: 0, interior: s.interior, plate: s.plate };
 }
 
 function context(d) {
@@ -74,7 +75,7 @@ function lower(c, cfg) {
   for (const k of [0, 1]) m = cut(m, views.sideX(c.archs[k], 1.7), 0, .010)[1];
   [a, m] = cut(m, (v, k) => Math.max((3.75 - v[k + 8]) * .1, .10 - v[k + 9], v[k + 9] - L + .10), 0, .1); o.push({ id: 'floor', part: 'body', mat: 'black', m: both(a) });
   // opening for the cabin
-  const s0 = d.cabin.roof[0][0], s1 = d.cabin.roof.at(-1)[0], foot = []; for (let i = 0; i <= 20; i++) { const s = lerp(s0 + .06, s1 - .07, i / 20); foot.push([s, base.bz(s) - .035, .03]); } foot.push([s1 - .07, -.2, 0], [s0 + .06, -.2, 0]);
+  const s0 = d.cabin.roof[0][0], s1 = d.cabin.roof.at(-1)[0], foot = []; const e0 = s0 + .06, e1 = s1 - .07, fb = d.cabin.wsBow ?? .14, rb = d.cabin.rwBow ?? .1; for (let i = 0; i <= 60; i++) { const s = lerp(e0, e1, i / 60), k = Math.min(1, Math.sqrt(Math.max(0, (s - e0) / fb)), Math.sqrt(Math.max(0, (e1 - s) / rb))); foot.push([s, k * (base.bz(s) - .035), .004]); } foot.push([e1, -.2, 0], [e0, -.2, 0]); // both ends follow the bow of the glass
   [a, m] = cut(m, views.top(roundPoly(foot, .03), 1.5), 0, .03); a = clip(a, (v, k) => -(Math.max(d.cabinBox.dash - .12 - v[k], v[k] - (d.cabinBox.rowR + .46)))); o.push({ id: 'shelf', part: 'body', mat: 'trim', m: both(a) });
   m = regions(c, m, F, 'nose', o, cfg.trim); m = regions(c, m, Q, 'tail', o, cfg.trim);
   // hood
@@ -86,14 +87,14 @@ function lower(c, cfg) {
   const tf = views.top(roundPoly([...d.cuts.trunk.slice(0, 3), [L - .02, d.cuts.trunk[3][1], .02], [L - .02, -.1]], .02)), ff = views.rear(roundPoly([[-.3, d.cuts.trunkFace.y0], [d.cuts.trunkFace.w, d.cuts.trunkFace.y0, .04], [d.cuts.trunkFace.w + .02, 2], [-.3, 2]], .02), L), tk = (v, k) => Math.min(tf(v, k), v[k] > L - .5 ? ff(v, k) : 1);
   [a, m] = cut(m, tk, .006); P('trunk', 'trunk', both(a)); o.push({ id: 'trunkinner', part: 'trunk', mat: 'black', m: both(offset(a, -.022)) });
   // bumper skins
-  if (F.cover) { const y = d.slot.nose.bumper, C = c.corner[0]; [a, m] = cut(m, views.front([[-.5, -.5], [2, -.5], [2, y], [.41 * C, y], [.40 * C, 2], [-.5, 2]], 0), .005); P('cover_f', 'bumper_f', both(a)); }
+  if (F.cover) { const y = d.slot.nose.bumper, C = c.corner[0]; [a, m] = cut(m, views.front(F.mouth ? [[-.5, -.5], [2, -.5], [2, y], [-.5, y]] : [[-.5, -.5], [2, -.5], [2, y], [.41 * C, y], [.40 * C, 2], [-.5, 2]], 0), .005); P('cover_f', 'bumper_f', both(a)); }
   if (Q.cover) { const y = d.slot.tail.bumper, C = c.corner[1]; [a, m] = cut(m, views.rear([[-.5, -.5], [2, -.5], [2, y], [-.5, y]], L), .005); P('cover_r', 'bumper_r', both(a)); }
   d.cuts.doors.forEach((D, i) => { [a, m] = cut(m, views.side(roundPoly(D.poly), 1.02), .006); const side = 'fr'[i]; for (const [s, g] of [['l', a], ['r', mirror(a)]]) { P(`door_${side}${s}`, `door_${side}${s}`, g); o.push({ id: `doorcard_${side}${s}`, part: `door_${side}${s}`, mat: 'trim', m: offset(clip(g, (v, k) => 1.9 - v[k + 8]), -.035) }); }
     const h = c.sideHit(...D.handle); if (h) { const sl = '~trim', g = merge(move(map(softBox(.17, .026, .028, 4, 10), (x, y, z) => [x, y, z - x * x * 1.6]), D.handle[0], D.handle[1], h.h + .017)); for (const [s, q] of [['l', g], ['r', mirror(g)]]) o.push({ id: `handle_${side}${s}`, part: `door_${side}${s}`, mat: sl, m: q }); } });
   if (d.cuts.fuel) { const [x, y, r] = d.cuts.fuel;[a, m] = cut(m, views.side(circle(x, y, r, 36)), .004); P('fuel', 'body', mirror(a)); P('fuel_blank', 'body', a); }
   P('shell', 'body', both(m)); // folded lips around the wheel openings come with the shell edge
   // number plates sit on whatever face is there
-  for (const [k, b, x, s] of [['f', F.cover ? .40 : .15, 0, -1], ['r', Q.cover ? .80 : .80, L, 1]]) { const y = (k === 'f' ? c.yF : c.yR)(b), w = .305 / 2, h = .152 / 2, g = probe(base.lower, 0, y, .02, s > 0 ? 'max' : 'min'); const px = (g ? g.h : x) + s * .014, q = { v: [], i: s > 0 ? [0, 2, 1, 2, 3, 1] : [0, 1, 2, 2, 1, 3] }; for (const [dy, dz, u, vv] of [[-h, -w, 0, 0], [-h, w, 1, 0], [h, -w, 0, 1], [h, w, 1, 1]]) { const tl = k === 'r' ? (g ? -g.n[1] / Math.max(.3, Math.abs(g.n[0])) : 0) * dy : 0; q.v.push(px + tl, y + dy, dz, s, 0, 0, s > 0 ? 1 - u : u, vv, 0, 0); } o.push({ id: 'plate_' + k, part: k === 'f' ? 'bumper_f' : 'trunk', mat: 'plate', m: q }); }
+  for (const [k, b, x, s] of [['f', F.cover ? .40 : .15, 0, -1], ['r', Q.plate ?? .80, L, 1]]) { const y = (k === 'f' ? c.yF : c.yR)(b), w = .305 / 2, h = .152 / 2, g = probe(base.lower, 0, y, .02, s > 0 ? 'max' : 'min'); const px = (g ? g.h : x) + s * .014, q = { v: [], i: s > 0 ? [0, 2, 1, 2, 3, 1] : [0, 1, 2, 2, 1, 3] }; for (const [dy, dz, u, vv] of [[-h, -w, 0, 0], [-h, w, 1, 0], [h, -w, 0, 1], [h, w, 1, 1]]) { const tl = k === 'r' ? (g ? -g.n[1] / Math.max(.3, Math.abs(g.n[0])) : 0) * dy : 0; q.v.push(px + tl, y + dy, dz, s, 0, 0, s > 0 ? 1 - u : u, vv, 0, 0); } o.push({ id: 'plate_' + k, part: k === 'f' ? 'bumper_f' : y > d.cuts.trunkFace.y0 ? 'trunk' : 'bumper_r', mat: 'plate', m: q }); }
   return o.filter(x => x.m.i.length);
 }
 
@@ -128,8 +129,8 @@ function bolt(c, cfg) {
   add('spoiler', 'trunk', spoilers[cfg.spoiler].make?.(c)); (kits[cfg.kit].make?.(c) || []).forEach(([part, mat, m], i) => m.i.length && o.push({ id: 'kit' + i, part, mat, m })); add('flare', 'body', flare(c, cfg.flare)); add('exhaust', 'body', exhaust(c, cfg.exhaust));
   const D = d.cuts.doors[0], gx = D.glass[0][0] - .02, gy = c.by(gx) + .035, p = [gx, gy, c.base.side(gx, gy)]; mirrors[cfg.mirrors].make(c, p).forEach(([mat, m], i) => { o.push({ id: 'mirror_l' + i, part: 'door_fl', mat, m }, { id: 'mirror_r' + i, part: 'door_fr', mat, m: mirror(m) }); });
   // side moulding, split so each door carries its own piece
-  const y = d.moulding ?? .47, a = c.archBox, cutsX = [a[0][1] + .03, ...d.cuts.doors.flatMap(q => { const at = h => { const f = polyField(roundPoly(q.poly)), xs = []; for (let x = a[0][1]; x < a[1][0]; x += .004) if (f(x, h) < 0) xs.push(x); return [xs[0], xs.at(-1)]; }; return at(y); }), a[1][0] - .03];
-  if (cfg.trim !== 'paint') for (let i = 0; i < cutsX.length - 1; i++) { const x0 = cutsX[i] + .006, x1 = cutsX[i + 1] - .006; if (!(x1 - x0 > .05)) continue; const m = rail(c, y, 'side', barProfile(.010, .026, .005), { from: x0, to: x1, out: .0 }), dn = i % 2 ? 'door_' + 'fr'[(i - 1) / 2] : null; if (!m.i.length) continue; o.push({ id: 'mould_l' + i, part: dn ? dn + 'l' : 'body', mat: T, m }, { id: 'mould_r' + i, part: dn ? dn + 'r' : 'body', mat: T, m: mirror(m) }); }
+  const y = d.moulding === undefined ? .47 : d.moulding, a = c.archBox, cutsX = [a[0][1] + .03, ...(y ? d.cuts.doors : []).flatMap(q => { const at = h => { const f = polyField(roundPoly(q.poly)), xs = []; for (let x = a[0][1]; x < a[1][0]; x += .004) if (f(x, h) < 0) xs.push(x); return [xs[0], xs.at(-1)]; }; return at(y); }), a[1][0] - .03];
+  if (y && cfg.trim !== 'paint') for (let i = 0; i < cutsX.length - 1; i++) { const x0 = cutsX[i] + .006, x1 = cutsX[i + 1] - .006; if (!(x1 - x0 > .05)) continue; const m = rail(c, y, 'side', barProfile(.010, .026, .005), { from: x0, to: x1, out: .0 }), dn = i % 2 ? 'door_' + 'fr'[(i - 1) / 2] : null; if (!m.i.length) continue; o.push({ id: 'mould_l' + i, part: dn ? dn + 'l' : 'body', mat: T, m }, { id: 'mould_r' + i, part: dn ? dn + 'r' : 'body', mat: T, m: mirror(m) }); }
   return o;
 }
 export { fronts, rears, hoods, kits, flares, spoilers, mirrors, exhausts, styles as wheels, tris, ST, merge };

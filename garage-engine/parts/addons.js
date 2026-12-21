@@ -5,12 +5,14 @@ import { smooth, clamp, lerp } from '../core/geom.js';
 export const spoilers = {
   none: { name: 'None' },
   lip: { name: 'Lip', make: c => { const p = c.deck(.045); return [['paint', wing({ x: p.x, y: p.y + .012, half: c.trunkHalf, chord: .075, thick: .014, back: -.02, drop: .02, tilt: .32, tip: .7 })]]; } },
+  blade: { name: 'Black blade', make: c => { const p = c.deck(.100), H = c.trunkHalf + .10, w = wing({ x: p.x, y: p.y + .020, half: H, chord: .135, thick: .018, back: -.035, drop: .022, tilt: .10, tip: .8 }), f = both(move(slab([[0, 0], [.08, 0], [.085, .040], [.02, .034]], .030, .004), p.x + .01, c.deckY(p.x + .04, H * .62) - .014, H * .62)), m = move(slab([[0, 0], [.08, 0], [.085, .040], [.02, .034]], .030, .004), p.x + .01, c.deckY(p.x + .04, 0) - .014, 0); return [['blackGloss', w], ['blackGloss', merge(f, m)]]; } },
   ducktail: { name: 'Ducktail', make: c => { const p = c.deck(.10), H = c.trunkHalf + .02, P = []; for (let i = 0; i <= 26; i++) { const z = (-1 + i / 13) * H, a = Math.abs(z / H), y0 = c.deckY(p.x, z), y1 = c.deckY(p.x + .11, z), h = .085 * (1 - a ** 5); P.push([[p.x - .03, y0 - .004, z], [p.x + .03, y0 + h * .42, z], [p.x + .085, y0 + h * .9, z], [p.x + .118, y0 + h, z], [p.x + .122, y0 + h - .012, z], [p.x + .112, y1 - .01, z], [p.x - .03, y0 - .012, z]]); } return [['paint', facet(orient(grid(P)), 35)]]; } },
   pedestal: { name: 'Pedestal', make: c => { const p = c.deck(.17), f = both(move(rot(slab([[0, 0], [.13, 0], [.155, .125], [.05, .125]], .035, .006), 'y', 0), p.x - .03, c.deckY(p.x + .03, c.trunkHalf * .72) - .012, c.trunkHalf * .72)); return [['paint', merge(f, wing({ x: p.x, y: p.y + .125, half: c.trunkHalf + .03, chord: .17, thick: .024, back: .05, drop: .03, tilt: .05 }))]]; } },
   gt: { name: 'GT wing', make: c => { const p = c.deck(.20), H = c.d.body.width[0][1] - .06, up = both(move(slab([[0, 0], [.10, 0], [.15, .27], [.09, .27]], .012, .002), p.x - .02, c.deckY(p.x + .03, .42) - .01, .42)), e = both(move(slab([[-.03, -.09], [.23, -.07], [.24, .06], [-.02, .045]], .010, .002), p.x + .03, p.y + .29, H - .004)); return [['carbon', wing({ x: p.x + .04, y: p.y + .275, half: H, chord: .23, thick: .022, back: 0, drop: 0, tip: 1, tilt: .10 })], ['carbon', e], ['blackGloss', up]]; } },
 };
 
 export const hoods = {
+  heat: { name: 'Heat extractors', note: 'Center slot, two vents', bump: (x, z, h) => .014 * smooth(h.x0 + .10, h.x0 + .45, x) * (1 - smooth(.24, .33, Math.abs(z))), cuts: h => [[[h.x0 + .205, -.1], [h.x0 + .205, .06, .03], [h.x0 + .245, .205, .03], [h.x0 + .285, .215, .02], [h.x0 + .285, -.1]], [[h.x0 + .375, .455, .02], [h.x0 + .505, .465, .03], [h.x0 + .590, .655, .03], [h.x0 + .455, .660, .04]]] },
   stock: { name: 'Stock' },
   dome: { name: 'Power dome', bump: (x, z, h) => .034 * smooth(h.x0 + .02, h.x0 + .35, x) * (1 - smooth(.20, .33, Math.abs(z))) },
   cowl: { name: 'Cowl scoop', bump: (x, z, h) => .062 * smooth(h.x0 + .25, h.x1 - .10, x) * (1 - smooth(.23, .30, Math.abs(z))) },
@@ -51,12 +53,12 @@ export const mirrors = {
 };
 
 export const exhausts = {
-  single: { name: 'Single', tips: [[-.50, .024]] }, dual: { name: 'Twin', tips: [[-.47, .030], [.47, .030]] }, quad: { name: 'Quad', tips: [[-.53, .032], [-.44, .032], [.44, .032], [.53, .032]] }, cannon: { name: 'Cannon', tips: [[-.46, .056]] }, side: { name: 'Side pipes', side: true },
+  single: { name: 'Single', tips: [[-.50, .024]] }, dual: { name: 'Twin', tips: [[-.47, .030], [.47, .030]] }, quad: { name: 'Quad', tips: [[-.53, .032], [-.44, .032], [.44, .032], [.53, .032]] }, cannon: { name: 'Cannon', tips: [[-.46, .056]] }, side: { name: 'Side pipes', side: true }, oval: { name: 'Twin oval', tips: [[-.50, .036], [.50, .036]], wide: 1.9 },
 };
 export function exhaust(c, id) {
-  const E = exhausts[id], o = []; if (!E) return o; const tip = r => lathe([[-.34, r * .9], [.0, r], [.006, r * 1.08], [.004, r * .92], [-.10, r * .86], [-.10, .0005]], 28, 25);
+  const E = exhausts[id], o = []; if (!E) return o; const tip = r => [['chrome', lathe([[-.34, r * .9], [.0, r], [.006, r * 1.08], [.004, r * .92], [-.012, r * .90]], 36, 25)], ['black', lathe([[-.012, r * .90], [-.10, r * .86], [-.10, .0005]], 36, 25)]], place = (g, z) => { g = rot(g, 'y', Math.PI / 2); if (E.wide) g = map(g, (x, y, q) => [x, y, q * E.wide]); return move(g, c.d.L - .055 - c.d.body.tail.bow * .35, 0, z); };
   if (E.side) { const a = c.archBox, y = c.f.botY(c.d.L / 2) - .012, z = c.W(c.d.L / 2) - .075, p = []; for (let i = 0; i <= 20; i++) p.push([lerp(a[0][1] + .08, a[1][0] - .10, i / 20), y, z + (i < 3 ? -(3 - i) * .03 : i > 18 ? (i - 18) * .012 : 0)]); return [['chrome', both(tube(p, .036, 16))]]; }
-  for (const [z, r] of E.tips) o.push(['chrome', move(rot(tip(r), 'y', Math.PI / 2), c.d.L - .055 - c.d.body.tail.bow * .35, c.yR(0) - r * .35 + .004, z)]); return o;
+  for (const [z, r] of E.tips) for (const [mat, g] of tip(r)) o.push([mat, move(place(g, z), 0, c.yR(0) - r * .35 + .004, 0)]); return o;
 }
 
 // Cabin furniture, stretched to fit whichever body it goes in.

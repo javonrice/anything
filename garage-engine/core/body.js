@@ -15,7 +15,7 @@ export function wheelArch(d, axle) { // outline of a wheel opening in side view
 export function body(d) {
   const B = d.body, L = d.L, W = fn(B.width), f = Object.fromEntries(['top', 'shY', 'shIn', 'charY', 'lowY', 'lowIn', 'botY', 'botIn', 'crown'].map(k => [k, fn(B[k])]));
   const archs = [0, 1].map(k => polyField(wheelArch(d, k))), flare = B.flare || 0;
-  const nose = B.nose, tail = B.tail, TOP = 16, SH = 6, UP = 9, LO = 11, RK = 5, FL = 5;
+  const nose = B.nose, tail = B.tail, TOP = 16, SH = 6, UP = 9, LO = B.rows ?? 11, RK = 5, FL = 5;
   // one cross-section at station s, pulled in by (dz, dy) to round the ends
   function section(s, dz, dy, pinch = 0) {
     const w = W(s), top = f.top(s), sy = f.shY(s), sz = w - f.shIn(s), cy = f.charY(s), ly = f.lowY(s), lz = w - f.lowIn(s), by = f.botY(s), bz = w - f.botIn(s), rs = B.shR ?? .05, cr = f.crown(s);
@@ -42,7 +42,7 @@ export function body(d) {
     let zz = z; if (q > 1.2 && q < 3.9) { const a = Math.max(0, Math.min(archs[0](s, y), archs[1](s, y))); zz += flare * Math.exp(-((a / (B.flareW ?? .09)) ** 2)) * smooth(1.2, 2.2, q) * (z > .3 ? 1 : 0); }
     return [warp(s, y, z), y, zz, q, s];
   }));
-  const RN = 12; const r0 = Math.max(nose.rz, nose.ry), r1 = Math.max(tail.rz, tail.ry);
+  const RN = B.rings ?? 12; const r0 = Math.max(nose.rz, nose.ry), r1 = Math.max(tail.rz, tail.ry);
   for (let i = RN; i >= 1; i--) put(0, nose.rz, nose.ry, Math.min(.9999, 1 - Math.pow(1 - i / RN, .9)));
   for (let i = 0; i <= 9; i++) { const s = r0 * (1 - Math.cos(i / 9 * Math.PI / 2)); put(s, back(nose.rz, s), back(nose.ry, s), 0); }
   const n = Math.round((L - r0 - r1) / .04); for (let i = 1; i < n; i++) put(r0 + (L - r0 - r1) * i / n, 0, 0, 0);

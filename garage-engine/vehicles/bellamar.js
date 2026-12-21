@@ -31,5 +31,5 @@ export default {
   },
   slot: { nose: { y0: .27, y1: .868, bumper: .500, plate: .43 }, tail: { y0: .33, y1: .890, bumper: .530, plate: .66 } },
   cabinBox: { floor: .30, dash: 1.98, rowF: 2.66, rowR: 3.42, halfW: .76 },
-  stock: { front: 'formal', rear: 'opera', wheel: 'wire', rim: 15, tireW: 225, roof: 'landau', trim: 'chrome', mirrors: 'bullet', paint: 'burgundy', exhaust: 'single' },
+  stock: { front: 'formal', rear: 'opera', wheel: 'wire', rim: 15, tireW: 225, roof: 'landau', trim: 'chrome', mirrors: 'bullet', paint: 'burgundy', exhaust: 'single', wheelFinish: 'chrome', profile: 70, whitewall: 1, interior: 'oxblood', plate: 'SUNDAY' },
 };

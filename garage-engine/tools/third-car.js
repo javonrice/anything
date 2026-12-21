@@ -32,5 +32,5 @@ export default {
   },
   slot: { nose: { y0: .19, y1: .625, bumper: .495, plate: .39 }, tail: { y0: .25, y1: .91, bumper: .580, plate: .72 } },
   cabinBox: { floor: .27, dash: 1.50, rowF: 2.08, rowR: 2.74, halfW: .66 },
-  stock: { front: 'sport', rear: 'lightbar', wheel: 'five', rim: 16, tireW: 205, roof: 'painted', trim: 'blackGloss', mirrors: 'slim', paint: 'red', exhaust: 'single' },
+  stock: { front: 'sport', rear: 'lightbar', wheel: 'five', rim: 16, tireW: 205, profile: 70, roof: 'painted', trim: 'blackGloss', mirrors: 'slim', paint: 'red', exhaust: 'single' },
 };

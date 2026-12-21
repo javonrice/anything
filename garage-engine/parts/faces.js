@@ -57,6 +57,16 @@ export const fronts = {
     ],
     extra: ctx => barBumper(ctx, ctx.bumperF, 'nose', { h: .11, d: .06, strip: false, guards: 0 }),
   },
+  quad: {
+    name: 'Quad round', note: 'Four round lamps in one dark mouth', cover: true, mouth: true,
+    regions: [
+      ...[.650, .890].map((w, i) => ({ id: 'lampF' + i, ring: [w, .832, .073], make: r => [...lamp(r, { depth: .05, inner: 'blackGloss', units: [r.unit({ w, b: .832, r: .036, in: .024 })] }), ['chrome', edge(r, .0065, 8, .004)], ['glow', edge(r.scaled(.80), .0045, 8, -.012)]] })),
+      { id: 'grille', poly: [[-.5, .690], [.955, .690, .05], [1.025, .82, .06], [.965, .972, .04], [-.5, .985]], make: r => honey(r, { depth: .06, frame: 'blackGloss', fr: .009 }) },
+      { id: 'intake', poly: [[-.5, .075], [.72, .075, .05], [.95, .27, .04], [.965, .395, .03], [-.5, .405]], make: r => honey(r, { depth: .07, frame: 'blackGloss' }) },
+      { id: 'signal', poly: R(1.36, .765, 1.50, .81, .008), make: r => lamp(r, { cover: 'amber', depth: .012 }) },
+    ],
+    extra: ctx => [['blackGloss', rail(ctx, ctx.yF(.015), 'nose', barProfile(.045, .014, .005), { to: ctx.corner[0] + .22, out: .002 })]],
+  },
 };
 
 export const rears = {
@@ -82,6 +92,15 @@ export const rears = {
       { id: 'side', poly: R(1.20, .60, 1.33, .72, .01), make: r => lamp(r, { cover: 'red', depth: .02, bezel: 'chrome' }) },
     ],
     extra: ctx => barBumper(ctx, ctx.bumperR, 'tail', { h: .135 }),
+  },
+  racetrack: {
+    name: 'Racetrack', note: 'Wide lamps in a black panel', cover: true, plate: .40,
+    regions: [
+      { id: 'lampR', poly: [[.205, .752, .02], [.825, .752, .035], [.862, .81, .03], [.825, .882, .04], [.205, .882, .02]], make: r => [['red', offset(r, .001)], ['lampRed', offset(r, -.035)], ['lampRed', flange(r, .036)], ['redGlow', edge(r, .005, 8, .002)]] },
+      { id: 'panel', poly: [[-.5, .700], [.865, .700, .045], [.925, .81, .05], [.875, .945, .05], [-.5, .945]], make: r => [['blackGloss', offset(r, -.010)], ['black', flange(r, .012)]] },
+      { id: 'insert', poly: [[-.5, .02], [.66, .02, .02], [.76, .19, .04], [-.5, .20]], make: r => [['plastic', offset(r, -.012)], ['plastic', flange(r, .012)]] },
+      { id: 'marker', poly: R(1.24, .40, 1.38, .445, .008), make: r => lamp(r, { cover: 'red', depth: .012 }) },
+    ],
   },
   rounds: {
     name: 'Twin rounds', note: 'Two round lamps each side', cover: true,
