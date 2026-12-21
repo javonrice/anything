@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Unbranded car lineup</title>
+<meta name="claude:search" content="A showroom of five unbranded, familiar-looking classic American cars built in 3D from dimensions and traced outlines: a 1970-style muscle coupe, a late-60s fastback-roof muscle coupe, a boxy full-size sedan, a 90s full-size SUV and a square-body pickup. Pick a car, spin it, change the paint. Like a game showroom with made-up brands.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0b0b10;--panel:#121218;--card:#191921;--line:#2a2a35;--ink:#f2f2f5;--mute:#a3a3b2;--mint:#b8f5d0}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;display:grid;grid-template-rows:auto minmax(0,1fr) auto;overflow:hidden}
+header{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 16px;padding:12px 16px;border-bottom:1px solid var(--line);background:var(--panel)}
+h1{font:700 22px/1.05 'Space Grotesk',sans-serif;margin:0}
+header p{margin:0;color:var(--mute);font-size:14px}
+#stage{position:relative;min-height:0}
+#c{width:100%;height:100%;display:block;touch-action:none}
+#info{position:absolute;left:16px;top:14px;max-width:min(420px,calc(100% - 32px));background:#0b0b10cc;border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+#info h2{font:700 30px/1.05 'Space Grotesk',sans-serif;margin:0}
+#info .cls{color:var(--mint);font-weight:600;margin:4px 0}
+#info p{margin:4px 0;color:var(--mute);font-size:14px}
+#sw{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+#sw button{width:40px;height:40px;border-radius:50%;border:2px solid var(--line);cursor:pointer}
+#sw button.on{border-color:var(--mint)}
+#dims{font-size:13px;color:var(--mute);margin-top:6px}
+nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;padding:10px 12px;border-top:1px solid var(--line);background:var(--panel)}
+nav button{text-align:left;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px;color:var(--ink);font:inherit;cursor:pointer;min-height:56px}
+nav button b{display:block;font-family:'Space Grotesk',sans-serif;font-size:15px}
+nav button span{font-size:12px;color:var(--mute)}
+nav button.on{border-color:var(--mint);background:#1d2a23}
+:focus-visible{outline:2px solid var(--mint);outline-offset:2px}
+@media(max-width:760px){nav{grid-template-columns:repeat(5,minmax(150px,1fr));overflow-x:auto}#info h2{font-size:24px}}
+</style>
+</head>
+<body>
+<header><h1>Unbranded car lineup</h1><p>Familiar shapes, our names. Built from published dimensions and traced outlines, then restyled so they aren't copies.</p></header>
+<div id="stage"><canvas id="c" aria-label="3D car"></canvas>
+<div id="info"><h2 id="nm"></h2><div class="cls" id="cl"></div><p id="ds"></p><div id="sw" aria-label="Paint"></div><div id="dims"></div></div></div>
+<nav id="nav"></nav>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);const IN=0.0254;
+// Dimensions are approximate public figures for each familiar body style (inches), not verified against factory data.
+const CARS=[
+ {id:'vandal',name:'Ardent Vandal',cls:'1970-style two-door muscle coupe',desc:'Short deck, wide stance, quad round lamps sunk into a full-width grille.',
+  L:191,W:76.1,H:50.9,WB:110,FO:36,tire:[235,60,15],paints:['#5b2a6e','#e0601a','#2c6e3a','#e8c21a','#111114'],
+  upper:[[0,29],[3,34],[40,35.6],[68,36.5],[88,49.6],[114,50.9],[146,38],[186,37.6],[191,31]],belt:[[0,31],[60,35.6],[150,37],[191,33]],sill:9,
+  plan:[[0,35],[12,37.6],[60,38],[140,38],[182,37.4],[191,35]],tumble:0.78,doors:[78,128],front:'quadRound',rear:'fullBar',grille:'full'},
+ {id:'revenant',name:'Ardent Revenant',cls:'Late-60s muscle coupe, buttress roof',desc:'Long hood, tunnel back window between sail panels, hidden-lamp black grille split down the middle.',
+  L:208,W:76.6,H:53,WB:117,FO:40,tire:[235,60,15],paints:['#111114','#7a0f12','#f2f2ee','#1f3a5f','#b5651d'],
+  upper:[[0,29],[3,34.5],[48,36],[82,37.5],[104,50.6],[132,53],[160,40.5],[203,38.6],[208,31]],belt:[[0,31],[70,36.5],[160,38],[208,34]],sill:9,
+  plan:[[0,35.5],[12,38],[60,38.3],[150,38.3],[198,37.8],[208,35.5]],tumble:0.76,doors:[86,138],front:'hidden',rear:'twinRect',grille:'split'},
+ {id:'lakeshore',boxy:true,name:'Calder Lakeshore',cls:'Boxy full-size four-door sedan, late-70s to 80s',desc:'Upright formal roof, flat sides, square quad lamps, the lowrider and donk favourite.',
+  L:212,W:75.3,H:56,WB:116,FO:42,tire:[225,70,15],paints:['#7d1f2b','#c9c9cf','#1c2f4f','#e6e2d8','#2b4a2b'],
+  upper:[[0,31],[3,36],[46,37.6],[78,39],[96,54.2],[152,56],[162,42],[207,40.6],[212,33]],belt:[[0,33],[70,38],[165,39.6],[212,35]],sill:9.5,
+  plan:[[0,35],[10,37.4],[60,37.6],[150,37.6],[200,37.4],[212,35]],tumble:0.84,doors:[82,124,168],front:'quadSquare',rear:'vertCorner',grille:'egg'},
+ {id:'outrider',boxy:true,name:'Calder Outrider',cls:'90s full-size four-door SUV',desc:'Tall square glasshouse, flat roof with rails, composite lamps beside a bar grille.',
+  L:199,W:77.1,H:72.8,WB:117.5,FO:34,tire:[245,75,16],paints:['#f2f2ee','#111114','#3b4a3a','#6e1b1b','#9aa3ad'],
+  upper:[[0,39],[3,46],[34,48],[52,49.2],[70,71.6],[186,72.8],[196,71.8],[199,47]],belt:[[0,42],[50,49],[196,50.5],[199,48]],sill:16,
+  plan:[[0,36],[8,38.3],[60,38.5],[194,38.5],[199,37.6]],tumble:0.92,doors:[74,118,162],front:'composite',rear:'vertHigh',grille:'bar',rack:true},
+ {id:'ironside',boxy:true,name:'Calder Ironside 10',cls:'Square-body half-ton pickup',desc:'Flat-sided cab and bed, single round lamps in an egg-crate grille, short bed.',
+  L:193,W:79.6,H:69,WB:117.5,FO:32,tire:[235,75,15],paints:['#2f5d8a','#c13b2a','#e8e4d6','#4a6b3a','#111114'],
+  upper:[[0,38],[3,44],[36,46],[60,47.6],[72,68.6],[102,69.4],[104.5,68.6],[106,58],[107.5,41],[110,40.5],[190,40.5],[193,41]],belt:[[0,40],[55,47],[103,47.6],[106,44],[108,40.5],[193,40.5]],sill:14,
+  plan:[[0,37],[8,39.6],[100,39.8],[190,39.8],[193,39]],tumble:0.9,doors:[64,108],front:'singleRound',rear:'vertBed',grille:'egg',bed:[112,189]}];
+
+// ---------- curve helpers ----------
+function cr(pts,n=10){const o=[];for(let i=0;i<pts.length-1;i++){const p0=pts[Math.max(0,i-1)],p1=pts[i],p2=pts[i+1],p3=pts[Math.min(pts.length-1,i+2)];for(let k=0;k<n;k++){const t=k/n,t2=t*t,t3=t2*t;o.push([0,1].map(j=>0.5*(2*p1[j]+(-p0[j]+p2[j])*t+(2*p0[j]-5*p1[j]+4*p2[j]-p3[j])*t2+(-p0[j]+3*p1[j]-3*p2[j]+p3[j])*t3)))}}o.push(pts[pts.length-1]);return o}
+function lerpAt(d,x){if(x<=d[0][0])return d[0][1];for(let i=1;i<d.length;i++)if(d[i][0]>=x){const a=d[i-1],b=d[i];return a[1]+(b[1]-a[1])*(x-a[0])/((b[0]-a[0])||1)}return d[d.length-1][1]}
+const tireR=t=>(t[2]+2*t[0]*t[1]/100/25.4)/2;
+
+// ---------- scene ----------
+const canvas=$('c'),stage=$('stage');
+const Rr=new THREE.WebGLRenderer({canvas,antialias:true});Rr.setPixelRatio(Math.min(devicePixelRatio,2));Rr.outputEncoding=THREE.sRGBEncoding;Rr.toneMapping=THREE.ACESFilmicToneMapping;Rr.toneMappingExposure=0.72;Rr.shadowMap.enabled=true;
+const SC=new THREE.Scene();SC.background=new THREE.Color('#0b0b10');
+const cam=new THREE.PerspectiveCamera(32,1,0.05,100);cam.position.set(5.8,1.7,5.6);
+const ctl=new THREE.OrbitControls(cam,canvas);ctl.target.set(0,0.75,0);ctl.enableDamping=true;ctl.maxPolarAngle=Math.PI*0.49;ctl.minDistance=3;ctl.maxDistance=14;ctl.autoRotate=true;ctl.autoRotateSpeed=0.6;
+canvas.addEventListener('pointerdown',()=>ctl.autoRotate=false);
+SC.add(new THREE.HemisphereLight('#dfe8ff','#1a1a22',0.35));
+const key=new THREE.DirectionalLight('#fff',2.1);key.position.set(3,7,4);key.castShadow=true;key.shadow.mapSize.set(1024,1024);Object.assign(key.shadow.camera,{left:-4,right:4,top:4,bottom:-4});SC.add(key);
+const pm=new THREE.PMREMGenerator(Rr),es=new THREE.Scene();es.background=new THREE.Color('#26262e');
+[[0,6,0,9,'#fff'],[7,2.5,0,4,'#fff'],[-7,2.5,2,4,'#dff5ea'],[0,2,-7,5,'#fff']].forEach(([x,y,z,s,c])=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(s,s/3),new THREE.MeshBasicMaterial({color:c,side:THREE.DoubleSide}));m.position.set(x,y,z);m.lookAt(0,0,0);es.add(m)});
+SC.environment=pm.fromScene(es,0.04).texture;
+const fl=new THREE.Mesh(new THREE.CircleGeometry(10,64),new THREE.MeshStandardMaterial({color:'#08080b',roughness:0.7,metalness:0.1}));fl.rotation.x=-Math.PI/2;fl.receiveShadow=true;SC.add(fl);
+const M={paint:new THREE.MeshPhysicalMaterial({color:'#5b2a6e',metalness:0.55,roughness:0.28,clearcoat:1,clearcoatRoughness:0.03,side:THREE.DoubleSide}),
+ glass:new THREE.MeshPhysicalMaterial({color:'#0b1118',metalness:0.1,roughness:0.04,transparent:true,opacity:0.86,side:THREE.DoubleSide,clearcoat:1}),
+ chrome:new THREE.MeshStandardMaterial({color:'#e9ebef',metalness:1,roughness:0.08}),black:new THREE.MeshStandardMaterial({color:'#0a0a0c',roughness:0.55,metalness:0.3}),
+ grille:new THREE.MeshStandardMaterial({color:'#141416',roughness:0.4,metalness:0.6}),lamp:new THREE.MeshPhysicalMaterial({color:'#fffaf0',emissive:'#fff6dc',emissiveIntensity:0.35,roughness:0.05,clearcoat:1}),
+ tail:new THREE.MeshPhysicalMaterial({color:'#8a0b0b',emissive:'#600000',emissiveIntensity:0.45,roughness:0.1,clearcoat:1}),tire:new THREE.MeshStandardMaterial({color:'#121214',roughness:0.88}),
+ rim:new THREE.MeshStandardMaterial({color:'#d9dce2',metalness:1,roughness:0.15}),well:new THREE.MeshStandardMaterial({color:'#050507',roughness:1}),bed:new THREE.MeshStandardMaterial({color:'#1a1a1d',roughness:0.85})};
+Object.values(M).forEach(m=>m.envMapIntensity=0.7);M.paint.envMapIntensity=0.45;M.bed.envMapIntensity=0.1;M.well.envMapIntensity=0;fl.material.envMapIntensity=0.05;
+let group=null;
+
+function build(c){
+  if(group)SC.remove(group);group=new THREE.Group();SC.add(group);
+  const tr=tireR(c.tire),rr=c.tire[2]/2,axles=[c.FO,c.FO+c.WB];
+  // lower edge with arches cut over each wheel
+  const low=[[0,c.sill+5],[10,c.sill]];axles.forEach(x=>low.push([x-tr-2.5,c.sill],[x-tr*0.8,tr*1.45],[x,2*tr+1.4],[x+tr*0.8,tr*1.45],[x+tr+2.5,c.sill]));low.push([c.L-10,c.sill],[c.L,c.sill+5]);
+  const D={up:cr(c.upper),be:cr(c.belt),lo:cr(low,6),pl:cr(c.plan)};
+  const X=x=>(c.L/2-x)*IN;
+  const ring=x=>{const yl=lerpAt(D.lo,x),yb=lerpAt(D.be,x),yu=lerpAt(D.up,x),hw=lerpAt(D.pl,x);const gh=yu-yb>2.5,crown=1.1;const top=gh?yu:Math.max(yu,yb);
+    const gw=gh?hw*c.tumble:hw*0.9,yb2=gh?yb:top-crown,d=Math.max(1,yb2-yl);
+    return{gh,hw,pts:[[0,yl],[hw*0.94,yl],[hw,yl+0.18*d],[hw,yb2-0.1*d],[hw*0.98,yb2],[gw,gh?top-2:top-crown*0.35],[gw*0.8,top-(gh?0.5:0.1)],[gw*0.45,top],[0,top]]}};
+  const N=110,K=9,pos=[],gI=[],pI=[],rings=[];
+  for(let i=0;i<=N;i++){const x=c.L*i/N,r=ring(x);rings.push(r);for(const s of[1,-1])r.pts.forEach(([z,y])=>pos.push(X(x),y*IN,z*s*IN))}
+  const v=(i,s,k)=>i*K*2+(s>0?0:K)+k;
+  for(let i=0;i<N;i++){const slope=Math.abs(lerpAt(D.up,c.L*(i+1)/N)-lerpAt(D.up,c.L*i/N))/(c.L/N);
+    for(const s of[1,-1])for(let k=0;k<K-1;k++){const a=v(i,s,k),b=v(i+1,s,k),cc=v(i+1,s,k+1),d=v(i,s,k+1);
+      const g=rings[i].gh&&rings[i+1].gh&&(k===4||(k>=5&&slope>0.3));(g?gI:pI).push(...(s>0?[a,b,cc,a,cc,d]:[a,cc,b,a,d,cc]))}}
+  [0,N].forEach(i=>{for(const s of[1,-1])for(let k=1;k<K-1;k++)pI.push(v(i,s,0),v(i,s,k),v(i,s,k+1))});
+  const mk=(idx,m)=>{let g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);if(c.boxy)g=g.toNonIndexed();g.computeVertexNormals();const me=new THREE.Mesh(g,m);me.castShadow=true;return me};
+  group.add(mk(pI,M.paint),mk(gI,M.glass));
+  const box=(w,h,d,x,y,z,m)=>{const b=new THREE.Mesh(new THREE.BoxGeometry(d*IN,h*IN,w*IN),m);b.position.set(X(x),y*IN,z*IN);b.castShadow=true;group.add(b);return b};
+  const cyl=(r,len,x,y,z,m,axis='x')=>{const g=new THREE.CylinderGeometry(r*IN,r*IN,len*IN,28);const me=new THREE.Mesh(g,m);if(axis==='x')me.rotation.z=Math.PI/2;else me.rotation.x=Math.PI/2;me.position.set(X(x),y*IN,z*IN);group.add(me);return me};
+  // wheel wells, wheels
+  axles.forEach(x=>{const hw=lerpAt(D.pl,x);box(2*hw-10,2*tr-c.sill+1,2*tr+3,x,c.sill+(2*tr-c.sill+1)/2+0.5,0,M.well);
+    [1,-1].forEach(s=>{const z=s*(hw-c.tire[0]/25.4/2-1.2),g=new THREE.Group();g.position.set(X(x),tr*IN,z*IN);
+      const t=new THREE.Mesh(new THREE.TorusGeometry((tr+rr)/2*IN,(tr-rr)/2*IN,18,44),M.tire);t.scale.z=(c.tire[0]/25.4)/(tr-rr);t.castShadow=true;g.add(t);
+      const w=new THREE.Mesh(new THREE.CylinderGeometry(rr*IN,rr*IN,c.tire[0]/25.4*0.9*IN,36),M.rim);w.rotation.x=Math.PI/2;g.add(w);
+      for(let k=0;k<5;k++){const sp=new THREE.Mesh(new THREE.BoxGeometry(rr*1.6*IN,1.1*IN,0.6*IN),M.black);sp.rotation.z=k*Math.PI*2/5;sp.position.z=s*c.tire[0]/25.4*0.46*IN;g.add(sp)}
+      group.add(g)})});
+  // front fascia
+  const fy0=lerpAt(D.lo,1),fy1=Math.min(lerpAt(D.up,1),lerpAt(D.be,1)+4),fh=fy1-fy0,hw0=lerpAt(D.pl,1),fx=-0.4,mid=fy0+fh*0.55,FX=-0.4;
+  box(2*hw0-1,3.2,2,-0.6,fy0+1.6,0,M.chrome); // front bumper
+  box(2*hw0-1,3.2,2,c.L+0.6,lerpAt(D.lo,c.L-1)+1.6,0,M.chrome); // rear bumper
+  const gW=2*hw0*({full:0.92,split:0.9,egg:0.52,bar:0.5}[c.grille]),gH=fh*0.42;
+  if(c.grille==='split'){[-1,1].forEach(s=>box(gW/2-1.5,gH,0.6,fx,mid,s*gW/4,M.grille));box(2.4,gH,0.8,fx-0.1,mid,0,M.paint)}
+  else box(gW,gH,0.6,fx,mid,0,M.grille);
+  if(c.grille==='egg')for(let i=-3;i<=3;i++)box(0.5,gH,0.8,fx-0.1,mid,i*gW/7,M.chrome);
+  if(c.grille==='bar'){box(gW,1.2,0.8,fx-0.1,mid+gH*0.15,0,M.chrome);box(gW,1.2,0.8,fx-0.1,mid-gH*0.25,0,M.chrome)}
+  const L1=(z,y,r)=>{const l=cyl(r,1.2,fx-0.3,y,z,M.lamp);l.rotation.z=Math.PI/2;box(1.2*r*2+1.2,r*2+1.2,0.4,fx+0.1,y,z,M.chrome)};
+  [-1,1].forEach(s=>{
+    if(c.front==='quadRound'){L1(s*(gW/2-5),mid,3);L1(s*(gW/2-12.5),mid,3)}
+    if(c.front==='singleRound')L1(s*(gW/2+4.5),mid,3.6);
+    if(c.front==='quadSquare'){box(6.5,4.2,0.8,fx-0.2,mid,s*(gW/2+4.2),M.lamp);box(6.5,4.2,0.8,fx-0.2,mid,s*(gW/2+11.4),M.lamp)}
+    if(c.front==='composite'){box(13,6,0.8,fx-0.2,mid,s*(gW/2+7),M.lamp);box(4,6,0.8,fx-0.2,mid,s*(gW/2+15.5),M.tail).material=M.lamp}
+    // rear lamps
+    const ry0=lerpAt(D.lo,c.L-1),ry1=lerpAt(D.up,c.L-1),rm=ry0+(ry1-ry0)*0.55,hwr=lerpAt(D.pl,c.L-1),rx=c.L+0.4;
+    if(c.rear==='twinRect'){box(9,3.4,0.6,rx,rm,s*(hwr-14),M.tail);box(9,3.4,0.6,rx,rm,s*(hwr-4.5),M.tail)}
+    if(c.rear==='vertCorner')box(8,6,0.6,rx,rm-1,s*(hwr-5),M.tail);
+    if(c.rear==='vertHigh')box(3.4,14,0.6,rx,ry0+(ry1-ry0)*0.62,s*(hwr-2.2),M.tail);
+    if(c.rear==='vertBed')box(3,9,0.6,rx,ry1-6,s*(hwr-2),M.tail);
+    // mirrors
+    const mx=lerpAt(D.up,c.FO+30)>lerpAt(D.be,c.FO+30)+2?c.FO+30:(c.doors[0]+4);box(1,2.4,4,mx+2,lerpAt(D.be,mx)+1.8,s*(lerpAt(D.pl,mx)+1.6),M.chrome);
+  });
+  if(c.rear==='fullBar'){const ry0=lerpAt(D.lo,c.L-1),ry1=lerpAt(D.up,c.L-1);box(2*lerpAt(D.pl,c.L-1)-8,3.6,0.6,c.L+0.4,ry0+(ry1-ry0)*0.6,0,M.tail)}
+  // door seams and handles
+  c.doors.forEach(x=>[1,-1].forEach(s=>{const yl=lerpAt(D.lo,x),yt=lerpAt(D.up,x)>lerpAt(D.be,x)+2?lerpAt(D.be,x):lerpAt(D.up,x);box(0.25,yt-yl-1,0.35,x,(yl+yt)/2,s*(lerpAt(D.pl,x)+0.05),M.black)}));
+  c.doors.slice(0,-1).forEach((x,i)=>[1,-1].forEach(s=>box(0.6,1,4,c.doors[i+1]-8,lerpAt(D.be,x)-3,s*(lerpAt(D.pl,x)+0.25),M.chrome)));
+  if(c.rack)[1,-1].forEach(s=>box(1.2,1.2,100,128,c.H+0.6,s*(lerpAt(D.pl,128)*c.tumble-3),M.black));
+  if(c.bed){const[x0,x1]=c.bed,hw=lerpAt(D.pl,(x0+x1)/2),fl=40.5,rail=48.2,mx=(x0+x1)/2;box(2*hw-4,0.4,x1-x0+4,mx+1,fl+0.2,0,M.bed);[1,-1].forEach(s=>box(2,rail-fl,c.L-x0+3,(x0-3+c.L)/2,(fl+rail)/2,s*(hw-1),M.paint));box(2*hw,rail-fl,2,c.L-1,(fl+rail)/2,0,M.paint);box(2*hw,rail-fl,2,x0-3,(fl+rail)/2,0,M.paint)}
+  group.position.y=0;
+}
+
+// ---------- UI ----------
+let cur=0,paintIdx={};
+function esc(s){return String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))}
+$('nav').innerHTML=CARS.map((c,i)=>`<button data-i="${i}"><b>${esc(c.name)}</b><span>${esc(c.cls)}</span></button>`).join('');
+$('nav').onclick=e=>{const b=e.target.closest('button');if(b)show(+b.dataset.i)};
+function show(i){cur=i;const c=CARS[i];[...$('nav').children].forEach((b,j)=>b.classList.toggle('on',j===i));
+  $('nm').textContent=c.name;$('cl').textContent=c.cls;$('ds').textContent=c.desc;
+  $('dims').textContent=`About ${c.L} in long, ${c.W} in wide, ${c.H} in tall, ${c.WB} in wheelbase · tires ${c.tire[0]}/${c.tire[1]}R${c.tire[2]} · approximate figures`;
+  const p=paintIdx[c.id]??0;$('sw').innerHTML=c.paints.map((col,j)=>`<button data-p="${j}" aria-label="Paint ${col}" style="background:${col}" class="${j===p?'on':''}"></button>`).join('');
+  M.paint.color.set(c.paints[p]);build(c);ctl.autoRotate=true;save()}
+$('sw').onclick=e=>{const b=e.target.closest('button');if(!b)return;const c=CARS[cur];paintIdx[c.id]=+b.dataset.p;M.paint.color.set(c.paints[+b.dataset.p]);[...$('sw').children].forEach(x=>x.classList.toggle('on',x===b));save()};
+addEventListener('keydown',e=>{if(e.key==='ArrowRight')show((cur+1)%5);if(e.key==='ArrowLeft')show((cur+4)%5)});
+function save(){window.claude?.hot?.snapshot?.(()=>({cur,paintIdx}))}
+function size(){const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;Rr.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
+new ResizeObserver(size).observe(stage);
+function boot(d){if(d){paintIdx=d.paintIdx||{};show(d.cur||0)}else show(0);size()}
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data);
+(function loop(){ctl.update();Rr.render(SC,cam);requestAnimationFrame(loop)})();
+}
+</script>
+</body>
+</html>
