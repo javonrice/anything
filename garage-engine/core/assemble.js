@@ -119,7 +119,7 @@ function cabin(c, cfg) {
 }
 
 function under(c) { // wheel wells and a flat floor so you never see through the car
-  const { d } = c, o = []; for (const k of [0, 1]) { const line = c.archs[k].slice(0, -2), cx = c.archMid(k), P = line.map(([x, y]) => [.33, .42, .60, .74].map((z, j) => [cx[0] + (x - cx[0]) * 1.03, cx[1] + (y - cx[1]) * 1.03 + .004, j === 3 ? Math.max(.7, (c.sideZ(x, y + .03) ?? c.W(x) - .10) - .014) : z])); const w = grid(P, { flip: true }), wall = { v: [], i: [] }, r0 = P.map(p => p[0]); wall.v.push(cx[0], .15, .33, 0, 0, 1, 0, 0, 0, 0); for (const p of r0) wall.v.push(...p, 0, 0, 1, 0, 0, 0, 0); for (let i = 1; i < r0.length; i++) wall.i.push(0, i, i + 1); o.push({ id: 'well' + k, part: 'body', mat: 'black', m: both(merge(w, wall)) }); }
+  const { d } = c, o = []; for (const k of [0, 1]) { const arc = c.archs[k].slice(0, -2), lo = p => [p[0], c.f.botY(p[0]) - .004], line = [lo(arc[0]), ...arc, lo(arc.at(-1))], cx = c.archMid(k), P = line.map(([x, y]) => [.33, .42, .60, .74].map((z, j) => [cx[0] + (x - cx[0]) * 1.03, y > .36 ? cx[1] + (y - cx[1]) * 1.03 + .004 : y, j === 3 ? Math.max(.7, (c.sideZ(x, y + .03) ?? c.W(x) - .10) - .014) : z])); const w = grid(P, { flip: true }), wall = { v: [], i: [] }, r0 = P.map(p => p[0]); wall.v.push(cx[0], .15, .33, 0, 0, 1, 0, 0, 0, 0); for (const p of r0) wall.v.push(...p, 0, 0, 1, 0, 0, 0, 0); for (let i = 1; i < r0.length; i++) wall.i.push(0, i, i + 1); o.push({ id: 'well' + k, part: 'body', mat: 'black', m: both(merge(w, wall)) }); }
   const a = c.archBox; o.push({ id: 'axles', part: 'body', mat: 'black', m: merge(...[0, 1].map(k => move(softBox(.10, .09, 1.30, 5, 8), c.archMid(k)[0], .30, 0))) }); return o;
 }
 
