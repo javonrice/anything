@@ -32,7 +32,7 @@ export function bars(m, coord, pitch, duty = .5, thick = .012, fine = .012) {
 // Lamp housing: clear or coloured cover, dark bowl behind it, and round units inside.
 export function lamp(region, { cover = 'lensClear', depth = .055, units = [], inner = 'lampBowl', unitMat = 'chrome', bezel, dir = -1 }) {
   const o = [[cover, offset(region, .001)], [inner, offset(region, -depth)], [inner, flange(region, depth)]]; if (bezel) o.push([bezel, edge(region, .007)]);
-  for (const u of units) { const p = near(region, u.w, u.y, dir); if (!p) continue; const r = u.r, b = lathe([[-.030, .002], [-.028, r * .45], [-.012, r * .85], [0, r], [.003, r * 1.02], [.003, r * 1.10], [-.02, r * 1.10]], 28), bulb = lathe([[.004, .0005], [.002, r * .3], [-.008, r * .46], [-.02, r * .5]], 20), pl = x => { let g = rot(x, 'y', dir < 0 ? -Math.PI / 2 : Math.PI / 2); return move(g, p[0] - dir * (u.in ?? .028), p[1], p[2]); }; o.push([unitMat, pl(b)], [u.glow || 'glow', pl(bulb)]); }
+  for (const u of units) { const p = near(region, u.w, u.y, dir); if (!p) continue; const r = u.r, b = lathe([[-.030, .002], [-.028, r * .45], [-.012, r * .85], [0, r], [.003, r * 1.02], [.003, r * 1.10], [-.02, r * 1.10]], 28, 30, true), bulb = lathe([[.004, .0005], [.002, r * .3], [-.008, r * .46], [-.02, r * .5]], 20), pl = x => { let g = rot(x, 'y', dir < 0 ? -Math.PI / 2 : Math.PI / 2); return move(g, p[0] - dir * (u.in ?? .028), p[1], p[2]); }; o.push([unitMat, pl(b)], [u.glow || 'glow', pl(bulb)]); }
   return o;
 }
 // Point on a region closest to (distance around the corner, height).

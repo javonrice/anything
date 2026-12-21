@@ -64,7 +64,7 @@ function regions(c, m, style, kind, comps, trimMat) {
     else f = views[nose ? 'front' : 'rear'](roundPoly(r.poly.map(([a, b, q]) => [a * C, Y(b), q ?? .004])), x0);
     const [inn, rest] = cut(m, f, .005, .010); m = rest; if (!inn.i.length) continue;
     const mid = !r.ring && r.poly.some(p => p[0] < 0), reg = Object.assign(inn, { x0, unit: u => ({ ...u, w: u.w * C, y: Y(u.b) }), scaled: k => { const [a, b, rad] = r.ring; return clip(inn, (v, j) => Math.hypot(v[j + 2] + Math.abs(v[j] - x0) - a * C, v[j + 1] - Y(b)) - rad * k); } });
-    r.make(reg).forEach(([mat, g], i) => { if (!g.i.length) return; if (mid) comps.push({ id: `${r.id}_${i}`, part: 'bumper_' + end, mat: T(mat), m: both(g) }); else for (const [s, h] of [['l', g], ['r', mirror(g)]]) comps.push({ id: `${r.id}_${i}_${s}`, part: `lamp_${end}${s}`, mat: T(mat), m: h }); });
+    r.make(reg).forEach(([mat, g], i) => { if (!g.i.length) return; if (mid && !r.id.startsWith('lamp')) comps.push({ id: `${r.id}_${i}`, part: 'bumper_' + end, mat: T(mat), m: both(g) }); else for (const [s, h] of [['l', g], ['r', mirror(g)]]) comps.push({ id: `${r.id}_${i}_${s}`, part: `lamp_${end}${s}`, mat: T(mat), m: h }); });
   }
   if (style.extra) style.extra(c).forEach(([mat, g], i) => comps.push({ id: `bar_${end}_${i}`, part: 'bumper_' + end, mat: T(mat), m: g })); return m;
 }

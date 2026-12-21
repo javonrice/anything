@@ -130,7 +130,9 @@ export function facet(m, deg = 35) {
   return o;
 }
 // Turn an [axial, radius] outline around the z axis.
-export function lathe(pr, seg = 64, creaseDeg = 30) {
+// Spin a [z, radius] profile. The solid side faces out when z rises along the profile; pass inward = true when it falls.
+export function lathe(pr, seg = 64, creaseDeg = 30, inward = false) {
+  if (inward) pr = pr.slice().reverse();
   const P = []; for (let i = 0; i <= seg; i++) { const a = i / seg * 2 * Math.PI; P.push(pr.map(([z, r]) => [Math.cos(a) * r, Math.sin(a) * r, z])); }
   const cr = []; for (let j = 1; j < pr.length - 1; j++) { const a = Math.atan2(pr[j][1] - pr[j - 1][1], pr[j][0] - pr[j - 1][0]), b = Math.atan2(pr[j + 1][1] - pr[j][1], pr[j + 1][0] - pr[j][0]); let d = Math.abs(a - b); if (d > Math.PI) d = 2 * Math.PI - d; if (d > creaseDeg * Math.PI / 180) cr.push(j); }
   // wrap normals across the seam by building one extra row each side

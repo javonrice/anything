@@ -1,6 +1,6 @@
 // Early-2000s executive sedan. Original design; every number is in metres.
 export default {
-  id: 'kaido', name: 'Kaido', kind: 'Early-2000s executive sedan', doors: 4,
+  id: 'kaido', name: 'Kaido', kind: 'Early-2000s executive sedan', doors: 4, mass: 1580,
   L: 4.88, FO: .98, WB: 2.74, track: .788, tireR: .325,
   arch: { y: .325, r: .372, rear: { r: .366, y: .325, top: .985 } },
   body: {

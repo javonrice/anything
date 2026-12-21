@@ -1,6 +1,6 @@
 // Late-1970s personal luxury coupe. Original design; every number is in metres.
 export default {
-  id: 'bellamar', name: 'Bellamar', kind: 'Late-1970s personal luxury coupe', doors: 2,
+  id: 'bellamar', name: 'Bellamar', kind: 'Late-1970s personal luxury coupe', doors: 2, mass: 1760,
   L: 5.42, FO: 1.06, WB: 2.86, track: .800, tireR: .345,
   arch: { y: .335, r: .405, square: 2.35, rear: { r: .400, y: .335, square: 2.5, top: .86 } },
   body: {
