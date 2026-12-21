@@ -34,7 +34,7 @@ export function kit(c, out, high, r, mat, fins) {
 }
 
 // Fender flares follow the wheel opening and take their depth from the wheel.
-export const flares = { none: { name: 'None' }, lip: { name: 'Rolled lip', w: .035, out: .014, mat: 'paint' }, bolt: { name: 'Bolt-on', w: .085, out: .042, mat: 'plastic', bolts: true }, wide: { name: 'Wide body', w: .13, out: .068, mat: 'paint' } };
+export const flares = { none: { name: 'None' }, lip: { name: 'Rolled lip', w: .035, out: .014, mat: 'paint' }, bolt: { name: 'Bolt-on', w: .085, out: .042, mat: 'plastic', bolts: true }, wide: { name: 'Wide body', w: .13, out: .068, mat: 'paint' }, opened: { name: 'Opened fenders', note: 'Arches cut bigger for tall wheels', open: .050 } };
 export function flare(c, id) {
   const F = flares[id]; if (!F?.w) return []; const o = [];
   for (const k of [0, 1]) {
@@ -49,6 +49,7 @@ export function flare(c, id) {
 export const mirrors = {
   aero: { name: 'Aero', make: (c, p) => { const h = map(softBox(.10, .125, .20, 3.4, 12), (x, y, z) => [x + .10 * (z / .2 + .5) * .25 + (y > 0 ? y * .2 : 0), y, z]); return [['paint', move(h, p[0] + .01, p[1] + .085, p[2] + .145)], ['black', move(softBox(.07, .035, .10, 5, 6), p[0] + .01, p[1] + .025, p[2] + .025)], ['mirror', move(softBox(.012, .098, .165, 5, 8), p[0] + .062, p[1] + .087, p[2] + .150)]]; } },
   bullet: { name: 'Chrome bullet', make: (c, p) => { const h = rot(lathe([[-.10, .0005], [-.092, .022], [-.06, .044], [-.01, .058], [.035, .060], [.04, .054]], 36, 60), 'y', Math.PI / 2); return [['chrome', move(h, p[0] + .03, p[1] + .085, p[2] + .095)], ['mirror', move(rot(lathe([[.036, .0005], [.036, .054]], 36), 'y', Math.PI / 2), p[0] + .03, p[1] + .085, p[2] + .095)], ['chrome', tube([[p[0] + .02, p[1] - .005, p[2] + .01], [p[0] + .02, p[1] + .03, p[2] + .06], [p[0] + .02, p[1] + .05, p[2] + .09]], .009)]]; } },
+  sport: { name: 'Painted bullet', make: (c, p) => mirrors.bullet.make(c, p).map(([m, g]) => [m === 'chrome' ? 'paint' : m, g]) },
   slim: { name: 'Slim race', make: (c, p) => [['carbon', move(softBox(.075, .075, .17, 4, 10), p[0], p[1] + .10, p[2] + .15)], ['mirror', move(softBox(.01, .058, .145, 5, 8), p[0] + .036, p[1] + .10, p[2] + .15)], ['blackGloss', tube([[p[0] + .01, p[1], p[2] - .005], [p[0], p[1] + .07, p[2] + .08]], .007)]] },
 };
 

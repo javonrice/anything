@@ -7,9 +7,9 @@ const fn = (p, tight) => typeof p === 'number' ? () => p : (tight ? pchip : spli
 
 export function wheelArch(d, axle) { // outline of a wheel opening in side view
   const a = d.arch, w = axle ? a.rear || a : a, cx = axle ? d.FO + d.WB : d.FO, cy = w.y ?? a.y, r = w.r, o = [];
-  const k = w.square ?? 2, top = w.top ?? 1; // squarer or flatter openings for older shapes
-  for (let i = 0; i <= 44; i++) { const t = i / 44 * Math.PI, c = Math.cos(t), s = Math.sin(t); o.push([cx + r * Math.sign(c) * Math.abs(c) ** (2 / k), cy + r * top * Math.abs(s) ** (2 / k), 0]); }
-  o.push([cx - r, -.2, 0], [cx + r, -.2, 0]); return o;
+  const k = w.square ?? 2, top = w.top ?? 1, r2 = w.r2 ?? r, kick = w.kick ?? 0; // squarer, flatter or lopsided openings for older shapes; kick sweeps the trailing edge back at the bottom
+  for (let i = 0; i <= 44; i++) { const t = i / 44 * Math.PI, c = Math.cos(t), s = Math.sin(t); const h = r * top * Math.abs(s) ** (2 / k); o.push([cx + (c > 0 ? r2 : r) * Math.sign(c) * Math.abs(c) ** (2 / k) + (c > 0 ? kick * Math.max(0, 1 - h / .2) ** 2 : 0), cy + h, 0]); }
+  o.push([cx - r, -.2, 0], [cx + r2 + kick, -.2, 0]); return o;
 }
 
 export function body(d) {
@@ -39,13 +39,13 @@ export function body(d) {
     return x;
   }
   const P = [], S = [], put = (s, dz, dy, pinch) => P.push(section(s, dz, dy, pinch).map(([z, y, q]) => {
-    let zz = z; if (q > 1.2 && q < 3.9) { const a = Math.max(0, Math.min(archs[0](s, y), archs[1](s, y))); zz += flare * Math.exp(-((a / (B.flareW ?? .09)) ** 2)) * smooth(1.2, 2.2, q) * (z > .3 ? 1 : 0); }
+    let zz = z; if (q > 1.2 && q < 3.9) { const a = Math.max(0, Math.min(archs[0](s, y), archs[1](s, y))); zz += flare * Math.exp(-((a / (B.flareW ?? .09)) ** (B.flareP ?? 2))) * smooth(1.2, 2.2, q) * (z > .3 ? 1 : 0) * (B.flareFade ? smooth(B.flareFade[0], B.flareFade[1], y) : 1); }
     return [warp(s, y, z), y, zz, q, s];
   }));
   const RN = B.rings ?? 12; const r0 = Math.max(nose.rz, nose.ry), r1 = Math.max(tail.rz, tail.ry);
   for (let i = RN; i >= 1; i--) put(0, nose.rz, nose.ry, Math.min(.9999, 1 - Math.pow(1 - i / RN, .9)));
   for (let i = 0; i <= 9; i++) { const s = r0 * (1 - Math.cos(i / 9 * Math.PI / 2)); put(s, back(nose.rz, s), back(nose.ry, s), 0); }
-  const n = Math.round((L - r0 - r1) / .04); for (let i = 1; i < n; i++) put(r0 + (L - r0 - r1) * i / n, 0, 0, 0);
+  const n = Math.round((L - r0 - r1) / (B.step ?? .04)); for (let i = 1; i < n; i++) put(r0 + (L - r0 - r1) * i / n, 0, 0, 0);
   for (let i = 9; i >= 0; i--) { const s = r1 * (1 - Math.cos(i / 9 * Math.PI / 2)); put(L - s, back(tail.rz, s), back(tail.ry, s), 0); }
   for (let i = 1; i <= RN; i++) put(L, tail.rz, tail.ry, Math.min(.9999, 1 - Math.pow(1 - i / RN, .9)));
   const cChar = TOP + SH + UP, lower = grid(P, { flip: true, creases: B.crease === false ? [] : [cChar] });

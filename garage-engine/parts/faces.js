@@ -1,7 +1,7 @@
 // Front and rear styles. Everything is written in "face units" so any style fits any body:
 //   a = 0 at the centre line, 1 at the corner, above 1 wrapping onto the side;  b = 0 at the bottom, 1 at the top edge.
 import { bars, lamp, rail, barProfile, edge, setUV, flange, offset, merge, softBox, move, mirror, both, near, tube, slab, rot } from './kit.js';
-import { roundPoly } from '../core/geom.js';
+import { roundPoly, clip, refine, map, bounds, smooth, grid, facet, orient } from '../core/geom.js';
 const R = (a0, b0, a1, b1, r) => [[a0, b0, r], [a1, b0, r], [a1, b1, r], [a0, b1, r]];
 const horiz = (v, k) => v[k + 1], vert = (v, k) => v[k + 2];
 const grille = (reg, c, { dir, pitch = .032, duty = .42, depth = .055, frame = 'chrome', fr = .011, mat = 'chrome', set = -.012, back = 'black' } = {}) => {
@@ -16,6 +16,55 @@ const barBumper = (ctx, y, kind, { h = .125, d = .085, wrap = .34, strip = true,
   if (guards) { const s = ctx.at(kind, guards * c, y); if (s) { const g = softBox(.05, h * 1.45, .055, 6, 8); o.push(['chrome', both(move(g, s[0] + (kind === 'nose' ? -1 : 1) * (d + .02), y + .006, s[2]))]); } }
   return o;
 };
+
+// A big stepped bumper: chrome shelf, black rub strip, chrome face tucking under. Ends are pulled in so it hugs the sides.
+export const stepBumper = (ctx, y, kind, { d = .140, wrap = .20, guards = .47, dip = 0, skin = 'chrome' } = {}) => {
+  const c = ctx.corner[kind === 'nose' ? 0 : 1], T = c + wrap, fit = m => map(m, (x, h, z) => [x, h - (h > y - .06 ? dip * (1 - smooth(.17, .24, Math.abs(z))) : 0), Math.abs(z) < .6 ? z : Math.sign(z) * (.6 + (Math.abs(z) - .6) * .80)]), at = (o, u) => rail(ctx, y, kind, u, { to: T, out: o });
+  const o = [[skin, fit(at(.012, [[0, .058], [d * .45, .070], [d * .80, .066], [d * .94, .052], [d, .030], [d, -.030], [d * .95, -.040], [d * .80, -.112], [d * .62, -.126], [0, -.126]]))], ['rubber', fit(at(.012 + d - .004, barProfile(.010, .040, .004)))], ['chrome', fit(at(.012 + d - .004, barProfile(.0085, .004, .0018, 2).map(([a, b]) => [a, b + .024])))], ['chrome', fit(at(.012 + d - .004, barProfile(.0085, .004, .0018, 2).map(([a, b]) => [a, b - .024])))]];
+  if (guards) { const s = ctx.at(kind, guards, y), n = kind === 'nose' ? -1 : 1; if (s) for (const [m, w, h, t, e, u] of [['chrome', .052, .225, .070, 0, -.022], ['rubber', .034, .150, .020, .034, -.045]]) o.push([m, both(move(softBox(t, h, w, 7, 10), s[0] + n * (d + .012 + e), y + u, s[2]))]); }
+  return o;
+};
+// Straight solid bars laid on a curved opening. Each line is [z0, y0, z1, y1]; it is trimmed to where the opening really is.
+const sticks = (m, lines, w, d, out) => {
+  const back = m.v[0] > 1.5 ? 1 : -1, b = bounds(m), n = 26, all = [];
+  // a quick height map of the opening, so hundreds of bars stay cheap
+  const NZ = 72, NY = 40, H = new Float32Array((NZ + 1) * (NY + 1)).fill(NaN), sz = (b[5] - b[2]) / NZ, sy = (b[4] - b[1]) / NY;
+  for (let t = 0; t < m.i.length; t += 3) { const [p, q, r] = [0, 1, 2].map(k => m.i[t + k] * 10), v = m.v, Z = [v[p + 2], v[q + 2], v[r + 2]], Y = [v[p + 1], v[q + 1], v[r + 1]], D = (Y[1] - Y[2]) * (Z[0] - Z[2]) + (Z[2] - Z[1]) * (Y[0] - Y[2]); if (Math.abs(D) < 1e-13) continue;
+    for (let a = Math.max(0, Math.floor((Math.min(...Z) - b[2]) / sz)); a <= Math.min(NZ, Math.ceil((Math.max(...Z) - b[2]) / sz)); a++) for (let c = Math.max(0, Math.floor((Math.min(...Y) - b[1]) / sy)); c <= Math.min(NY, Math.ceil((Math.max(...Y) - b[1]) / sy)); c++) { const z = b[2] + a * sz, y = b[1] + c * sy, l = ((Y[1] - Y[2]) * (z - Z[2]) + (Z[2] - Z[1]) * (y - Y[2])) / D, u = ((Y[2] - Y[0]) * (z - Z[2]) + (Z[0] - Z[2]) * (y - Y[2])) / D, k = 1 - l - u; if (l < -1e-3 || u < -1e-3 || k < -1e-3) continue; H[c * (NZ + 1) + a] = l * v[p] + u * v[q] + k * v[r]; } }
+  const X = (z, y) => { const a = (z - b[2]) / sz, c = (y - b[1]) / sy; if (a < 0 || c < 0 || a > NZ || c > NY) return NaN; const i = Math.min(NZ - 1, Math.floor(a)), j = Math.min(NY - 1, Math.floor(c)), f = a - i, g = c - j, h = (p, q) => H[q * (NZ + 1) + p]; const s = [[i, j, (1 - f) * (1 - g)], [i + 1, j, f * (1 - g)], [i, j + 1, (1 - f) * g], [i + 1, j + 1, f * g]]; let o = 0, w2 = 0; for (const [p, q, k] of s) { const e = h(p, q); if (k > 1e-9) { if (Number.isNaN(e)) { if (k > .5) return NaN; continue; } o += e * k; w2 += k; } } return w2 ? o / w2 : NaN; };
+  for (const [z0, y0, z1, y1] of lines) {
+    const at = t => [z0 + (z1 - z0) * t, y0 + (y1 - y0) * t], hit = t => !Number.isNaN(X(...at(t))), T = [...Array(n + 1)].map((_, i) => i / n).filter(hit); if (T.length < 2) continue;
+    const trim = (a, e) => { for (let k = 0; k < 10; k++) { const q = (a + e) / 2; hit(q) ? a = q : e = q; } return a; }, t0 = T[0] > 0 ? trim(T[0], T[0] - 1 / n) : 0, t1 = T.at(-1) < 1 ? trim(T.at(-1), T.at(-1) + 1 / n) : 1, L = Math.hypot(z1 - z0, y1 - y0) || 1, nz = -(y1 - y0) / L, ny = (z1 - z0) / L, steps = Math.max(1, Math.round((t1 - t0) * L / .10)), P = []; let was = X(...at(t0));
+    for (let i = 0; i <= steps; i++) { const [z, y] = at(t0 + (t1 - t0) * i / steps), here = X(z, y), x = (was = Number.isNaN(here) ? was : here) + back * out; if (!Number.isNaN(x)) P.push([[-w, -d], [-w, -w * .5], [-w * .5, 0], [w * .5, 0], [w, -w * .5], [w, -d], [-w, -d]].map(([k, e]) => [x + back * e, y + ny * k, z + nz * k])); }
+    if (P.length > 1) all.push(facet(orient(grid(P, {})), 28));
+  }
+  return merge(all);
+};
+// What fills a grille opening: upright bars, level billet bars, an egg-crate or a woven mesh.
+const weave = (m, fill, { pitch = .0205, duty = .30, mat = 'chrome', thick = .010, out = -.007 } = {}) => {
+  const b = bounds(m), w = pitch * duty / 2, up = [], lv = [], a = [], c = [], h = b[4] - b[1]; for (let z = b[2] + pitch / 2; z < b[5]; z += pitch) up.push([z, b[1], z, b[4]]); for (let y = b[1] + pitch * .7; y < b[4]; y += pitch) lv.push([b[2], y, b[5], y]);
+  const e = pitch * Math.SQRT2; for (let z = Math.floor((b[2] - h) / e) * e; z < b[5]; z += e) { a.push([z, b[1], z + h, b[4]]); c.push([z, b[4], z + h, b[1]]); }
+  return [[mat, fill === 'upright' ? sticks(m, up, w, thick, out) : fill === 'level' ? sticks(m, lv, w, thick, out) : fill === 'crate' ? merge(sticks(m, up, w, thick, out), sticks(m, lv, w, thick, out - .0015)) : merge(sticks(m, a, w, thick, out), sticks(m, c, w, thick, out - .0025))]];
+};
+// Aftermarket inserts. They take the shape of whatever grille opening the car has.
+const insert = (fill, o) => r => [['black', offset(r, -.045)], ['black', flange(r, .045)], ...weave(r, fill, { out: -.010, ...o }), [o.frame ?? 'chrome', edge(r, o.fr ?? .009, 8, .002)]];
+export const grilles = {
+  stock: { name: 'As built' },
+  billet: { name: 'Billet', note: 'Polished level bars', make: insert('level', { pitch: .017, duty: .52 }) },
+  mesh: { name: 'Chrome mesh', note: 'Woven diamonds', make: insert('mesh', { pitch: .026, duty: .26 }) },
+  crate: { name: 'Egg crate', note: 'Square chrome cells', make: insert('crate', { pitch: .034, duty: .24 }) },
+  blackout: { name: 'Black mesh', note: 'Gloss black, black frame', make: insert('mesh', { pitch: .026, duty: .26, mat: 'blackGloss', frame: 'blackGloss' }) },
+};
+// Parking lamp: a shallow bright box behind an upright-ribbed lens.
+const ribbed = r => { const b = bounds(r), l = []; for (let z = b[2] + .006; z < b[5]; z += .0085) l.push([z, b[1], z, b[4]]); return [...lamp(r, { depth: .02, inner: 'chromeDim' }), ['lensClear', sticks(r, l, .0024, .004, .002)]]; };
+// A grille shell that stands forward of the face: bright header, rows of fine upright bars.
+export const proud = (reg, { P = .030, head = .165, rows = 3, pitch = .0205, fr = .013, duty = .30, split = true, fill = 'upright', shell = 'chrome', mat = 'chromeDim' } = {}) => {
+  const b = bounds(reg), y0 = b[1] + fr, yh = b[4] - (b[4] - b[1]) * head, y1 = yh - .006, zr = b[5] - fr, S = offset(reg, P), rh = (y1 - y0) / rows, F = (v, k) => { const y = v[k + 1], z = Math.abs(v[k + 2]); return Math.max(y0 - y, y - y1, z - zr); }, cross = [...Array(rows - 1)].map((_, i) => [0, y0 + rh * (i + 1), zr, y0 + rh * (i + 1)]);
+  const g = refine(S, F, .008, 5), open = clip(g, F), frame = clip(clip(g, F, 0, true), (v, k) => v[k + 1] - yh), top = map(clip(S, (v, k) => yh - v[k + 1]), (x, y, z) => [x + (y - yh) * .55, y, z], (x, y, z) => [x, y + .55, z]);
+  return [[shell, merge(frame, flange(frame, .016), top, flange(S, P + .02))], [shell, merge(sticks(open, [...cross, [0, y0 + .004, zr, y0 + .004]], .0055, .016, .001), split ? sticks(open, [[.0045, y0, .0045, y1]], .0045, .016, .001) : [])], ...weave(open, fill, { pitch, duty, mat }), ['black', offset(reg, -.004)]];
+};
+// Rectangular sealed beam with an upright-ribbed lens.
+const beam = r => { const b = bounds(r), w = b[5] - b[2], h = b[4] - b[1], ribs = []; for (let z = b[2] + .010; z < b[5] - .006; z += .0105) ribs.push([z, b[1] + h * .10, z, b[4] - h * .10]); return [...lamp(r, { depth: .040 }), ['glow', map(softBox(.012, h * .20, w * .30, 4, 10), (x, y, z) => { const c = (b[2] + b[5]) / 2 + z; return [Math.min(b[0], b[3]) + .024 + (b[3] - b[0]) * (c - b[2]) / w + x, (b[1] + b[4]) / 2 - h * .10 + y, c]; })], ['lensClear', sticks(r, ribs, .0022, .004, .002)]]; };
 
 export const fronts = {
   executive: {
@@ -47,6 +96,19 @@ export const fronts = {
       { id: 'park', poly: R(.42, .075, .72, .215, .015), make: r => lamp(r, { cover: 'amber', depth: .03, bezel: 'chrome' }) },
     ],
     extra: ctx => barBumper(ctx, ctx.bumperF, 'nose', { h: .135 }),
+  },
+  boulevard: {
+    name: 'Boulevard', note: 'Proud grille, square lamps over parking lamps', cover: false, plateOn: { b: .405, out: .172, drop: .024 },
+    regions: [
+      { id: 'grille', poly: R(-.5, .525, .54, .992, .008), make: r => proud(r) },
+      { id: 'lampF', poly: R(.612, .735, .782, .898, .008), make: r => beam(r) },
+      { id: 'lampF2', poly: R(.800, .735, .972, .898, .008), make: r => beam(r) },
+      { id: 'lampFp', poly: R(.612, .612, .782, .706, .005), make: r => ribbed(r) },
+      { id: 'lampFp2', poly: R(.800, .612, .972, .706, .005), make: r => ribbed(r) },
+      { id: 'lampFs', poly: R(1.024, .618, 1.056, .885, .004), make: r => lamp(r, { cover: 'amber', depth: .015, bezel: 'blackGloss' }) },
+      { id: 'lampFb', poly: R(.578, .572, 1.082, .932, .010), make: r => [['blackGloss', offset(r, -.006)], ['black', flange(r, .008)], ['chrome', edge(r, .0065, 8, .002)]] },
+    ],
+    extra: ctx => stepBumper(ctx, ctx.yF(.405), 'nose'),
   },
   fullwidth: {
     name: 'Full width', note: 'Hidden lamps behind one dark grille', cover: false,
@@ -101,6 +163,16 @@ export const rears = {
       { id: 'insert', poly: [[-.5, .02], [.66, .02, .02], [.76, .19, .04], [-.5, .20]], make: r => [['plastic', offset(r, -.012)], ['plastic', flange(r, .012)]] },
       { id: 'marker', poly: R(1.24, .40, 1.38, .445, .008), make: r => lamp(r, { cover: 'red', depth: .012 }) },
     ],
+  },
+  strip: {
+    name: 'Deck strip', note: 'Slim lamps under the lid, upright corners', cover: false, plate: .60,
+    regions: [
+      { id: 'lampRr', local: true, poly: R(.212, .617, .335, .690, .003), make: r => [...lamp(r, { cover: 'lensClear', depth: .02 }), ['chrome', edge(r, .002, 6, .002)]] },
+      { id: 'lampR', local: true, poly: R(.195, .593, .765, .714, .006), make: r => { const b = bounds(r), g = .014, [z0, y0, z1, y1] = [b[2] + g, b[1] + g, b[5] - g, b[4] - g]; return [['red', offset(r, .001)], ['lampRed', offset(r, -.028)], ['lampRed', flange(r, .029)], ['chrome', edge(r, .0065, 8, .002)], ['chrome', sticks(r, [[z0, y0, z1, y0], [z0, y1, z1, y1], [z0, y0, z0, y1], [z1, y0, z1, y1]], .0015, .004, .003)], ['redGlow', offset(clip(r, (v, k) => Math.max(b[2] + .20 - v[k + 2], v[k + 2] - b[5] + .10, b[1] + .018 - v[k + 1], v[k + 1] - b[4] + .018)), -.012)]]; } },
+      { id: 'lampRc', local: true, poly: R(.940, .588, 1.050, .960, .006), make: r => [...lamp(r, { cover: 'red', depth: .025, inner: 'lampRed' }), ['chrome', edge(r, .0055, 8, .002)]] },
+      { id: 'pocket', local: true, poly: R(-.5, .50, .182, .714, .006), make: r => [['black', offset(r, -.030)], ['black', flange(r, .030)]] },
+    ],
+    extra: ctx => stepBumper(ctx, ctx.yR(.41), 'tail', { guards: .52, dip: .030 }),
   },
   rounds: {
     name: 'Twin rounds', note: 'Two round lamps each side', cover: true,

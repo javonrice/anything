@@ -33,5 +33,7 @@ export default {
   },
   slot: { nose: { y0: .205, y1: .812, bumper: .612, plate: .43 }, tail: { y0: .300, y1: 1.030, bumper: .690, plate: .70 } },
   cabinBox: { floor: .32, dash: 1.86, rowF: 2.52, rowR: 3.32, halfW: .74 }, moulding: null,
+  // Shared parts that fit this car. Anything not listed here is not offered for it.
+  rims: [18, 26], fits: { front: ['quad', 'fullwidth'], rear: ['racetrack', 'rounds'], grille: ['stock', 'billet', 'blackout'], hood: ['heat', 'stock', 'dome', 'cowl', 'vents', 'scoop'], flare: ['none', 'lip', 'bolt', 'wide'], mirrors: ['aero', 'slim'], roof: ['painted', 'black', 'glass', 'full'], wheel: ['split', 'five', 'seven', 'dish', 'ymesh', 'blades', 'scoop', 'double', 'swirl'] },
   stock: { front: 'quad', rear: 'racetrack', hood: 'heat', spoiler: 'blade', wheel: 'split', wheelFinish: 'gunmetal', rim: 20, tireW: 245, profile: 40, roof: 'painted', trim: 'blackGloss', mirrors: 'aero', paint: 'orange', finish: 'metallic', caliper: 'red', interior: 'black', plate: 'VANDAL', exhaust: 'oval' },
 };

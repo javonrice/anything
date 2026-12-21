@@ -7,19 +7,50 @@ function spoke(r0, r1, w, z, th, lean = 0, round = .35) {
   const P = [], N = 14; for (let i = 0; i <= N; i++) { const t = i / N, r = lerp(r0, r1, t), h = w(t), f = z(t), d = th(t), a = lean * t; const s = [[-h, f - d], [-h, f - h * round], [-h * .72, f], [h * .72, f], [h, f - h * round], [h, f - d], [-h, f - d]]; P.push(s.map(([y, q]) => [r * Math.cos(a) - y * Math.sin(a), r * Math.sin(a) + y * Math.cos(a), q])); }
   return facet(grid(P, {}), 28);
 }
+// a straight bar on the wheel face, from [radius, angle] to [radius, angle]
+function strut([r0, a0], [r1, a1], w0, w1, z0, z1, th, round = .4) {
+  const p = [r0 * Math.cos(a0), r0 * Math.sin(a0)], q = [r1 * Math.cos(a1), r1 * Math.sin(a1)], L = Math.hypot(q[0] - p[0], q[1] - p[1]), n = [-(q[1] - p[1]) / L, (q[0] - p[0]) / L], P = [], N = 8;
+  for (let i = 0; i <= N; i++) { const t = i / N, h = lerp(w0, w1, t), f = lerp(z0, z1, t), b = Math.min(h * round, th * .5), x = lerp(p[0], q[0], t), y = lerp(p[1], q[1], t); P.push([[-h, f - th], [-h, f - b], [-h * .76, f], [h * .76, f], [h, f - b], [h, f - th], [-h, f - th]].map(([k, z]) => [x + n[0] * k, y + n[1] * k, z])); }
+  return facet(grid(P, {}), 28);
+}
+const band = (R, o, w = .030) => lathe([[o - .020, R - w], [o - .002, R - w + .001], [o, R - w + .004], [o, R - .004], [o - .004, R + .004]], 96, 30, true); // flat outer ring that the rivets sit on
+const rivets = (R, o, n = 40) => ring(n, () => move(lathe([[0, .0042], [.0022, .0036], [.0032, .0004]], 8, 40), R, 0, o));
+const holes = (R, o, prof, n, field) => { const d = lathe(prof, 96, 40, true), f = (v, k) => { const a = Math.atan2(v[k + 1], v[k]), s = PI2 / n, b = a - Math.round(a / s) * s, r = Math.hypot(v[k], v[k + 1]); return field(r * Math.cos(b), r * Math.sin(b)); }, g = cut(d, f, 0, .008)[1]; return merge(g, flange(g, .016, [0, 0, 1])); };
+// Every style lists the rim sizes it is made in. `set` is the heading it appears under.
 export const styles = {
-  seven: { name: 'Seven', note: 'Seven soft spokes', face: (R, o) => ring(7, () => spoke(.035, R + .004, t => .021 + .012 * t * t, t => o - .012 + .014 * Math.sin(t * 2.6), () => .035)) },
-  five: { name: 'Fivestar', note: 'Five wide spokes, deep face', dish: .02, face: (R, o) => ring(5, () => spoke(.03, R + .004, t => .036 - .010 * t, t => o - .03 * (1 - t) - .004, () => .04, 0, .5)) },
-  split: { name: 'Split ten', note: 'Five pairs of thin spokes', face: (R, o) => ring(5, () => merge([-1, 1].map(s => rot(spoke(.04, R + .004, () => .0125, t => o - .016 + .016 * t, () => .032, s * .07), 'z', s * .10)))) },
-  mesh: { name: 'Lattice', note: 'Crossed lattice with a stepped lip', dish: .045, face: (R, o) => ring(16, i => merge([-1, 1].map(s => spoke(.045, R + .004, () => .0068, t => o - .006 + (s > 0 ? .003 : 0) - .012 * t * t, () => .016, s * .36, .6)))) },
-  rally: { name: 'Rally', note: 'Slotted steel with a trim ring', dish: .035, trim: true, face: (R, o) => { const d = lathe([[o - .01, .02], [o - .004, .06], [o - .012, R * .55], [o + .006, R * .74], [o - .004, R + .004]], 80, 60, true), slots = [...Array(10)].map((_, i) => { const a = (i + .5) / 10 * PI2; return [Math.cos(a) * R * .83, Math.sin(a) * R * .83, a]; }), f = (v, k) => { let m = 1; for (const [x, y, a] of slots) { const dx = v[k] - x, dy = v[k + 1] - y, u = dx * Math.cos(a) + dy * Math.sin(a), w = -dx * Math.sin(a) + dy * Math.cos(a); m = Math.min(m, Math.hypot(Math.max(0, Math.abs(w) - .016), u) - .017); } return m; }; const g = cut(d, f, 0, .008)[1]; return merge(g, flange(g, .008, [0, 0, 1])); } },
-  wire: { name: 'Wire', note: 'Laced chrome spokes, knock-off center', dish: .02, all: 'chrome', face: (R, o) => merge([[-.03, .05, .15], [.012, .045, -.15], [-.05, .06, .3], [.004, .05, -.3]].map(([z, r, l], k) => ring(18, () => { const a = l, p = [[r, 0, o + z], [Math.cos(a) * R, Math.sin(a) * R, o - .045 + (k % 2) * .025]]; return tube(p, .0024, 5); }, k * .5))) },
-  dish: { name: 'Deep dish', note: 'Five spokes far behind a polished lip', dish: .085, face: (R, o) => ring(5, () => spoke(.03, R + .004, t => .030 - .004 * t, t => o - .006 * t, () => .03, 0, .5)) },
-  turbine: { name: 'Turbine', note: 'Twenty angled blades', dish: .012, face: (R, o) => ring(20, () => spoke(.05, R + .004, t => .0075 + .006 * t, t => o - .01 + .008 * t, () => .024, .22, .9)) },
+  seven: { name: 'Seven', note: 'Seven soft spokes', size: [15, 20], face: (R, o) => ring(7, () => spoke(.035, R + .004, t => .021 + .012 * t * t, t => o - .012 + .014 * Math.sin(t * 2.6), () => .035)) },
+  five: { name: 'Fivestar', note: 'Five wide spokes, deep face', dish: .02, size: [15, 24], face: (R, o) => ring(5, () => spoke(.03, R + .004, t => .036 - .010 * t, t => o - .03 * (1 - t) - .004, () => .04, 0, .5)) },
+  split: { name: 'Split ten', note: 'Five pairs of thin spokes', size: [16, 24], face: (R, o) => ring(5, () => merge([-1, 1].map(s => rot(spoke(.04, R + .004, () => .0125, t => o - .016 + .016 * t, () => .032, s * .07), 'z', s * .10)))) },
+  mesh: { name: 'Lattice', note: 'Crossed lattice with a stepped lip', dish: .045, chromeLip: true, size: [15, 20], face: (R, o) => ring(16, i => merge([-1, 1].map(s => spoke(.045, R + .004, () => .0068, t => o - .006 + (s > 0 ? .003 : 0) - .012 * t * t, () => .016, s * .36, .6)))) },
+  rally: { name: 'Rally', note: 'Slotted steel with a trim ring', dish: .035, trim: true, chromeLip: true, chromeCap: true, size: [14, 17], face: (R, o) => { const d = lathe([[o - .01, .02], [o - .004, .06], [o - .012, R * .55], [o + .006, R * .74], [o - .004, R + .004]], 80, 60, true), slots = [...Array(10)].map((_, i) => { const a = (i + .5) / 10 * PI2; return [Math.cos(a) * R * .83, Math.sin(a) * R * .83, a]; }), f = (v, k) => { let m = 1; for (const [x, y, a] of slots) { const dx = v[k] - x, dy = v[k + 1] - y, u = dx * Math.cos(a) + dy * Math.sin(a), w = -dx * Math.sin(a) + dy * Math.cos(a); m = Math.min(m, Math.hypot(Math.max(0, Math.abs(w) - .016), u) - .017); } return m; }; const g = cut(d, f, 0, .008)[1]; return merge(g, flange(g, .008, [0, 0, 1])); } },
+  wire: { name: 'Wire', note: 'Laced chrome spokes, knock-off center', dish: .02, all: 'chrome', chromeLip: true, chromeCap: true, size: [13, 22], face: (R, o) => merge([[-.03, .05, .15], [.012, .045, -.15], [-.05, .06, .3], [.004, .05, -.3]].map(([z, r, l], k) => ring(18, () => { const a = l, p = [[r, 0, o + z], [Math.cos(a) * R, Math.sin(a) * R, o - .045 + (k % 2) * .025]]; return tube(p, .0024, 5); }, k * .5))) },
+  road: { name: 'Road wheel', note: 'Slim chrome spokes over a black center', dish: .040, chromeLip: true, badge: true, size: [14, 16],
+    face: (R, o) => { const r = R * .70; return merge(lathe([[o - .004, r - .004], [o + .004, r], [o + .004, r + .007], [o - .002, r + .012], [o + .014, R * .90], [o + .030, R + .004]], 80, 60, true), ring(5, () => spoke(.03, r + .003, t => .0065 + .004 * Math.max(0, t - .7) / .3, t => o - .002 + .004 * Math.sin(t * 3), () => .014, 0, .5))); },
+    pocket: (R, o) => lathe([[o - .012, .02], [o - .016, .05], [o - .034, R * .42], [o - .036, R * .60], [o - .002, R * .70]], 64, 30, true) },
+  laced: { name: 'Hundred spoke', note: 'Dead-straight wires in the color you pick', set: 'big', dish: .030, wires: true, size: [22, 30],
+    face: (R, o) => merge(band(R, o + .004, .010), ring(50, () => tube([[.046, 0, o + .006], [R - .006, 0, o - .012]], .0021, 6)), ring(50, () => tube([[.052, 0, o - .030], [R - .006, 0, o - .030]], .0021, 6), .5), lathe([[o - .036, .056], [o - .024, .058], [o - .020, .050], [o, .048], [o + .010, .050], [o + .013, .040]], 48, 25)) },
+  ymesh: { name: 'Y-mesh', note: 'Eight forked spokes, riveted lip', set: 'big', dish: .030, chromeLip: true, size: [20, 30], rivets: [40, .015],
+    face: (R, o) => merge(band(R, o), lathe([[o - .034, .078], [o - .004, .076], [o, .070], [o, .03]], 48, 25), ring(8, () => merge(strut([.060, 0], [R * .56, 0], .021, .0135, o, o, .030), ...[-1, 1].map(s => strut([R * .535, 0], [R - .020, s * PI2 / 8 * .33], .0135, .0125, o - .0005, o - .001, .028))))) },
+  blades: { name: 'Twin blade', note: 'Ten pairs, bright faces over black', set: 'big', dish: .060, size: [20, 30], darkLip: true,
+    face: (R, o) => ring(10, () => merge(...[-1, 1].map(s => strut([.050, s * .16], [R - .004, .16 + s * .072], .0062, .0100, o, o + .010, .004)))),
+    pocket: (R, o) => ring(10, () => merge(...[-1, 1].map(s => strut([.050, s * .16], [R - .002, .16 + s * .072], .0080, .0122, o - .0030, o + .007, .030)))) },
+  drops: { name: 'Teardrop', note: 'Chrome-style disc with six drop windows', set: 'big', dish: .022, chromeLip: true, size: [20, 28], rivets: [36, .013],
+    face: (R, o) => merge(band(R, o - .002, .026), holes(R, o, [[o - .004, .030], [o + .006, .060], [o + .002, R * .40], [o - .010, R * .70], [o - .006, R * .86], [o - .003, R - .020]], 6, (x, y) => { const c = R * .635, h = R * .215, t = (x - c) / h, w = R * .150 * (1 + .30 * t); return Math.hypot(x - c, y * h / w) - h; }), ring(6, () => strut([.056, 0], [R * .84, 0], .0050, .0028, o + .010, o - .002, .012), .5)) },
+  scoop: { name: 'Deep concave', note: 'Ten spokes falling away to the hub', set: 'big', dish: .075, size: [20, 30],
+    face: (R, o) => ring(10, () => spoke(.040, R + .003, t => .0145 - .0035 * t, t => o - .002 + .062 * t ** 1.7, () => .026, 0, .4)) },
+  double: { name: 'Double five', note: 'Five split spokes with a stepped edge', set: 'big', dish: .024, size: [20, 30], chromeLip: true,
+    face: (R, o) => merge(band(R, o, .014), ring(5, () => merge(...[-1, 1].map(s => strut([.045, s * .30], [R - .006, s * .185], .0150, .0215, o - .002, o, .034)), strut([R * .74, -.12], [R * .74, .12], .010, .010, o - .006, o - .006, .024)))) },
+  swirl: { name: 'Swirl', note: 'Fourteen blades that lean', set: 'big', dish: .028, size: [20, 30],
+    face: (R, o) => ring(14, () => spoke(.044, R + .003, t => .0085 + .0085 * t * t, t => o - .012 * (1 - t) ** 2, () => .026, .62, .5)) },
+  spinner: { name: 'Spinner', note: 'Three-blade center that keeps turning', set: 'big', dish: .040, size: [20, 28], chromeLip: true, rivets: [36, .012],
+    face: (R, o) => merge(band(R, o - .004, .024), holes(R, o, [[o - .012, .030], [o - .012, .060], [o - .016, R * .50], [o - .008, R * .86], [o - .005, R - .020]], 12, (x, y) => Math.max(Math.abs(y) - .10 * x, Math.abs(x - R * .66) - R * .17))),
+    spin: (R, o) => merge(lathe([[o + .008, .070], [o + .018, .066], [o + .023, .045], [o + .024, .0005]], 48, 30), ring(3, () => spoke(.050, R * .90, t => .034 * (1 - t) ** .6 + .010, t => o + .020 - .012 * t, () => .008, .34, .5))) },
+  dish: { name: 'Deep dish', note: 'Five spokes far behind a polished lip', dish: .085, chromeLip: true, size: [15, 28], face: (R, o) => ring(5, () => spoke(.03, R + .004, t => .030 - .004 * t, t => o - .006 * t, () => .03, 0, .5)) },
+  turbine: { name: 'Turbine', note: 'Twenty angled blades', dish: .012, size: [15, 20], face: (R, o) => ring(20, () => spoke(.05, R + .004, t => .0075 + .006 * t, t => o - .01 + .008 * t, () => .024, .22, .9)) },
 };
 // d: rim diameter (in), w: width (mm), profile: sidewall as % of width
-export function wheel({ style = 'seven', rim = 17, width = 215, profile = 50, whitewall = 0 }) {
-  const S = styles[style], Rr = rim * IN / 2, W = width / 1000, side = W * profile / 100, Ro = Rr + side, hw = W / 2, rw = hw * .92, lip = .012, zf = rw - .006, face = zf - .012 - (S.dish || 0), Ri = Rr - .020, o = {};
+export function wheel({ style = 'seven', own, rim = 17, width = 215, profile = 50, whitewall = 0, badge }) {
+  const S = own ?? styles[style], Rr = rim * IN / 2, W = width / 1000, side = W * profile / 100, Ro = Rr + side, hw = W / 2, rw = hw * .92, lip = .012, zf = rw - .006, face = zf - .012 - (S.dish || 0), Ri = Rr - .020, o = {};
   const b = Math.min(.018, side * .3), bulge = .010, sw = (t) => [hw - .004 + bulge * Math.sin(t * Math.PI) - .010 * t * t, lerp(Rr + .004, Ro - b, t)], pr = [[rw - .02, Rr - .006]];
   for (let i = 0; i <= 8; i++) pr.push(sw(i / 8)); const sh = pr[pr.length - 1]; for (let i = 1; i <= 4; i++) { const a = i / 4 * Math.PI / 2; pr.push([sh[0] - b * (1 - Math.cos(a)), sh[1] + b * Math.sin(a)]); }
   const zt = pr[pr.length - 1][0], gr = []; for (const g of [.62, .22]) gr.push([zt * g + .005, Ro], [zt * g + .004, Ro - .007], [zt * g - .004, Ro - .007], [zt * g - .005, Ro]); const half = [...pr, ...gr], full = [...half, ...half.slice().reverse().map(([z, r]) => [-z, r])];
@@ -29,8 +60,9 @@ export function wheel({ style = 'seven', rim = 17, width = 215, profile = 50, wh
   o.lip = barrel; o.rim = S.face(Ri, face);
   o.hub = lathe([[face - .05, .062], [face - .008, .060], [face + .003, .052], [face + .004, .036]], 40, 25);
   o.cap = lathe([[face + .004, .037], [face + .010, .033], [face + .014, .02], [face + .015, .0005]], 32, 40);
-  o.lugs = style === 'wire' ? mesh() : ring(5, () => move(lathe([[-.004, .010], [.012, .0095], [.015, .006], [.0155, .0004]], 6, 25), .046, 0, face + (S.dish > .04 ? .001 : 0)));
+  o.lugs = S.rivets ? rivets(Ri - S.rivets[1], face, S.rivets[0]) : style === 'wire' || S.wires || S.cover ? mesh() : ring(5, () => move(lathe([[-.004, .010], [.012, .0095], [.015, .006], [.0155, .0004]], 6, 25), .046, 0, face + (S.dish > .04 ? .001 : 0)));
+  if (S.pocket) o.pocket = S.pocket(Ri, face); if (S.spin) o.spin = S.spin(Ri, face); if (S.cover) { o.hub = mesh(); o.cap = mesh(); } if (badge && S.badge) Object.assign(o, badge(face + (S.badge === true ? .0145 : S.badge)));
   if (style === 'wire') o.cap = merge(o.cap, ring(3, () => move(softBox(.075, .018, .012, 4, 6), .032, 0, face + .012)));
   const br = Math.min(Rr - .045, .175); o.disc = lathe([[-.02, .06], [-.02, br], [-.034, br], [-.034, .06]], 56, 25, true); o.caliper = move(facet(map(softBox(.055, .15, .07, 7, 10), (x, y, z) => { const a = y / .12; return [(br - .028 + x) * Math.cos(a), (br - .028 + x) * Math.sin(a), z - .027]; }), 40), 0, 0, 0);
-  return { parts: o, radius: Ro, half: hw, all: S.all, trim: S.trim };
+  return { parts: o, radius: Ro, half: hw, all: S.all, trim: S.trim, chromeLip: S.chromeLip, chromeCap: S.chromeCap, darkLip: S.darkLip };
 }

@@ -31,5 +31,12 @@ export default {
   },
   slot: { nose: { y0: .27, y1: .868, bumper: .500, plate: .43 }, tail: { y0: .33, y1: .890, bumper: .530, plate: .66 } },
   cabinBox: { floor: .30, dash: 1.98, rowF: 2.66, rowR: 3.42, halfW: .76 },
+  // Shared parts that fit this car. Anything not listed here is not offered for it.
+  rims: [14, 30], fits: { front: ['formal', 'fullwidth'], rear: ['opera', 'lightbar'], grille: ['stock', 'billet', 'mesh', 'crate', 'blackout'], hood: ['stock', 'dome'], kit: ['none'], spoiler: ['none', 'lip'], flare: ['none', 'lip', 'opened'], mirrors: ['bullet', 'sport'], exhaust: ['single', 'dual'], wheel: ['wire', 'rally', 'dish', 'turbine', 'laced', 'ymesh', 'blades', 'drops', 'scoop', 'double', 'swirl', 'spinner'] },
+  // Big-wheel stances: thin tires, front a touch higher than the back, fenders opened from 26 inches up.
+  setupsTitle: 'Big wheels', setups: [
+    ['On 24s', { rim: 24, tireW: 255, profile: 30, heightF: 30, heightR: 10, camber: 0, poke: 0, flare: 'none' }], ['On 26s', { rim: 26, tireW: 275, profile: 25, heightF: 45, heightR: 25, camber: 0, poke: 5, flare: 'opened' }],
+    ['On 28s', { rim: 28, tireW: 275, profile: 25, heightF: 90, heightR: 65, camber: 0, poke: 5, flare: 'opened' }], ['On 30s', { rim: 30, tireW: 285, profile: 25, heightF: 118, heightR: 98, camber: 0, poke: 10, flare: 'opened' }],
+  ],
   stock: { front: 'formal', rear: 'opera', wheel: 'wire', rim: 15, tireW: 225, roof: 'landau', trim: 'chrome', mirrors: 'bullet', paint: 'burgundy', exhaust: 'single', wheelFinish: 'chrome', profile: 70, whitewall: 1, interior: 'oxblood', plate: 'SUNDAY' },
 };
