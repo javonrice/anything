@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Car body builder</title>
+<meta name="claude:search" content="A guided car body builder that turns the hobbyist car-modding method into steps anyone can follow. Enter real dimensions, load side and top reference photos, calibrate them by clicking the wheel centres, drag outline points over the car, and watch a mirrored 3D body appear. Like a blueprint-tracing car modeling tool.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0b0b10;--panel:#121218;--card:#191921;--line:#2a2a35;--ink:#f2f2f5;--mute:#a3a3b2;--mint:#b8f5d0;--warn:#ffd27a;--up:#7fd0ff;--belt:#ffd27a;--low:#ff9f8a}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;display:grid;grid-template-rows:auto 1fr;overflow:hidden}
+header{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line);background:var(--panel)}
+h1{font:700 20px/1.05 'Space Grotesk',sans-serif;margin:0 auto 0 0}
+h2{font:700 16px/1.2 'Space Grotesk',sans-serif;margin:0 0 6px}
+button,input,select{font:inherit;color:var(--ink)}
+button{background:#22222c;border:1px solid var(--line);border-radius:8px;min-height:40px;padding:0 12px;cursor:pointer}
+button:hover{border-color:var(--mint)}
+button.on{background:var(--mint);color:#0b0b10;border-color:var(--mint);font-weight:600}
+:focus-visible{outline:2px solid var(--mint);outline-offset:2px}
+.steps{display:flex;gap:6px;flex-wrap:wrap}
+main{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);min-height:0}
+#left{display:grid;grid-template-rows:auto minmax(0,1fr) auto;border-right:1px solid var(--line);min-height:0}
+#panel{padding:12px 14px;border-bottom:1px solid var(--line);background:var(--panel)}
+#panel p{margin:0 0 8px;color:var(--mute);font-size:14px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+label.f{display:grid;gap:2px;font-size:13px;color:var(--mute)}
+label.f input{width:110px;height:40px;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:0 8px;font-size:16px}
+#svgWrap{position:relative;min-height:0;background:#0f0f15}
+svg{width:100%;height:100%;display:block;touch-action:none;user-select:none}
+.legend{display:flex;gap:14px;flex-wrap:wrap;padding:8px 14px;font-size:13px;color:var(--mute);border-top:1px solid var(--line)}
+.legend b{font-weight:600}
+#right{display:grid;grid-template-rows:minmax(0,1fr) auto;min-height:0}
+#view{position:relative;min-height:0}
+#c{width:100%;height:100%;display:block}
+#stats{padding:10px 14px;border-top:1px solid var(--line);background:var(--panel);font-size:14px}
+#stats table{width:100%;border-collapse:collapse}
+#stats td,#stats th{padding:3px 6px;text-align:left;border-top:1px solid var(--line)}
+#stats th{color:var(--mute);font-weight:600}
+.ok{color:var(--mint)}.warn{color:var(--warn)}
+pre{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px;max-height:120px;overflow:auto;font-size:12px;margin:8px 0 0}
+#msg{font-size:14px;color:var(--warn)}
+@media(max-width:900px){body{overflow:auto;grid-template-rows:auto auto}main{grid-template-columns:1fr}#left{grid-template-rows:auto 55vh auto;border-right:0}#right{grid-template-rows:55vh auto}}
+</style>
+</head>
+<body>
+<header>
+<h1>Car body builder</h1>
+<div class="steps" role="tablist">
+<button id="s1" class="on">1 Dimensions</button><button id="s2">2 Trace side</button><button id="s3">3 Trace top</button><button id="s4">4 Body recipe</button>
+</div>
+</header>
+<main>
+<section id="left">
+<div id="panel"></div>
+<div id="svgWrap"><svg id="svg" aria-label="Tracing canvas"></svg></div>
+<div class="legend" id="legend"></div>
+</section>
+<section id="right">
+<div id="view"><canvas id="c" aria-label="3D body preview"></canvas></div>
+<div id="stats"></div>
+</section>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const IN=0.0254, TOP=72;
+// Starter shape: a generic 1970s two-door coupe. Dimensions default to published 1973-77 Regal coupe figures
+// (wheelbase 112 in, track 61.5/60.7 in, length 209.7, width 77.0, height 52.6) from auto-data.net; sources disagree on L/W/H.
+const DEF={L:209.7,W:77.0,H:52.6,WB:112,FO:44,tire:'225/70R15',
+ upper:[[0,27],[3,33],[45,36.5],[80,38],[103,51.2],[140,52.6],[166,40],[205,37.5],[209.7,30]],
+ belt:[[0,30],[60,36],[150,37.5],[209.7,33]],
+ lower:[[0,15],[18,9.5],[190,9.5],[209.7,15]],
+ plan:[[0,33],[14,37.2],[60,38.5],[150,38.5],[196,37.2],[209.7,33]],
+ tumble:0.8,img:{side:null,top:null}};
+let S=JSON.parse(JSON.stringify(DEF)),step=1,calib=null;
+
+// ---------- curves ----------
+function cr(pts,n=12){const out=[];for(let i=0;i<pts.length-1;i++){const p0=pts[Math.max(0,i-1)],p1=pts[i],p2=pts[i+1],p3=pts[Math.min(pts.length-1,i+2)];
+  for(let k=0;k<n;k++){const t=k/n,t2=t*t,t3=t2*t;out.push([0,1].map(j=>0.5*((2*p1[j])+(-p0[j]+p2[j])*t+(2*p0[j]-5*p1[j]+4*p2[j]-p3[j])*t2+(-p0[j]+3*p1[j]-3*p2[j]+p3[j])*t3)))}}
+  out.push(pts[pts.length-1]);return out}
+function at(pts,x){const d=cr(pts);if(x<=d[0][0])return d[0][1];for(let i=1;i<d.length;i++)if(d[i][0]>=x){const a=d[i-1],b=d[i],t=(x-a[0])/((b[0]-a[0])||1);return a[1]+(b[1]-a[1])*t}return d[d.length-1][1]}
+function tireR(){const m=S.tire.match(/(\d{3})\/(\d{2})R(\d{2})/i);if(!m)return 13.7;return(+m[3]+2*(+m[1]*+m[2]/100/25.4))/2}
+
+// ---------- 3D ----------
+const canvas=$('c'),view=$('view');
+const R=new THREE.WebGLRenderer({canvas,antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,2));R.outputEncoding=THREE.sRGBEncoding;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=0.8;
+const SC=new THREE.Scene();SC.background=new THREE.Color('#0b0b10');
+const cam=new THREE.PerspectiveCamera(35,1,0.05,100);cam.position.set(5.5,2.2,5.5);
+const ctl=new THREE.OrbitControls(cam,canvas);ctl.target.set(0,0.6,0);ctl.enableDamping=true;ctl.maxPolarAngle=Math.PI*0.49;
+SC.add(new THREE.HemisphereLight('#dfe8ff','#202028',0.4));const key=new THREE.DirectionalLight('#fff',2);key.position.set(4,7,3);SC.add(key);
+const pm=new THREE.PMREMGenerator(R),es=new THREE.Scene();es.background=new THREE.Color('#2a2a33');
+[[0,6,0,8],[6,2,0,3],[-6,2,2,4]].forEach(([x,y,z,s])=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(s,s/3),new THREE.MeshBasicMaterial({color:'#fff',side:THREE.DoubleSide}));m.position.set(x,y,z);m.lookAt(0,0,0);es.add(m)});
+SC.environment=pm.fromScene(es,0.04).texture;
+const floor=new THREE.Mesh(new THREE.CircleGeometry(9,64),new THREE.MeshStandardMaterial({color:'#0c0c11',roughness:0.95,envMapIntensity:0.1}));floor.rotation.x=-Math.PI/2;SC.add(floor);
+{const gr=new THREE.PolarGridHelper(9,16,8,64,'#2a2a35','#1d1d26');gr.position.y=0.002;SC.add(gr)}
+const paint=new THREE.MeshPhysicalMaterial({color:'#5a1220',metalness:0.5,roughness:0.3,clearcoat:1,clearcoatRoughness:0.04,side:THREE.DoubleSide,envMapIntensity:0.6});
+const glass=new THREE.MeshPhysicalMaterial({color:'#0e1620',roughness:0.05,transparent:true,opacity:0.8,side:THREE.DoubleSide,envMapIntensity:0.6});
+const tireM=new THREE.MeshStandardMaterial({color:'#121214',roughness:0.85}),rimM=new THREE.MeshStandardMaterial({color:'#dfe1e6',metalness:1,roughness:0.15});
+let carG=null;
+const RING=9;
+function ringAt(x){const yl=at(S.lower,x),yb=at(S.belt,x),yu=at(S.upper,x),hw=at(S.plan,x);
+  const gh=yu-yb>2, crown=Math.min(1.2,(yu-yl)*0.05);const top=gh?yu:Math.max(yu,yb);const gw=gh?hw*S.tumble:hw*0.86;
+  const d=Math.max(1,(gh?yb:top)-yl);const yb2=gh?yb:top-crown;
+  return{gh,pts:[[0,yl],[hw*0.9,yl],[hw,yl+0.25*d],[hw,yb2-0.12*d],[hw*0.97,yb2],[gw,gh?top-1.6:top-crown*0.3],[gw*0.75,top-(gh?0.5:0)],[gw*0.4,top],[0,top]]}}
+function build(){
+  if(carG)SC.remove(carG);carG=new THREE.Group();SC.add(carG);
+  const N=90,pos=[],gIdx=[],pIdx=[];const rings=[];
+  for(let i=0;i<=N;i++){const x=S.L*i/N;const r=ringAt(x);rings.push(r);
+    for(const side of[1,-1])r.pts.forEach(([z,y])=>pos.push((x-S.L/2)*IN*-1,y*IN,z*side*IN))}
+  const v=(i,side,k)=>i*RING*2+(side>0?0:RING)+k;
+  for(let i=0;i<N;i++)for(const side of[1,-1])for(let k=0;k<RING-1;k++){
+    const a=v(i,side,k),b=v(i+1,side,k),c=v(i+1,side,k+1),d=v(i,side,k+1);
+    const slope=Math.abs(at(S.upper,S.L*(i+1)/N)-at(S.upper,S.L*i/N))/(S.L/N);
+    const isGlass=rings[i].gh&&rings[i+1].gh&&(k===4||(k>=5&&slope>0.35));
+    (isGlass?gIdx:pIdx).push(a,b,c,a,c,d)}
+  // end caps
+  [0,N].forEach(i=>{for(const side of[1,-1])for(let k=1;k<RING-1;k++)pIdx.push(v(i,side,0),v(i,side,k),v(i,side,k+1))});
+  const mk=(idx,mat)=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();return new THREE.Mesh(g,mat)};
+  carG.add(mk(pIdx,paint),mk(gIdx,glass));
+  const tr=tireR(),rr=+(S.tire.match(/R(\d{2})/i)||[0,15])[1]/2;
+  [S.FO,S.FO+S.WB].forEach(xw=>[1,-1].forEach(side=>{const hw=at(S.plan,xw);const g=new THREE.Group();g.position.set((xw-S.L/2)*IN*-1,tr*IN,side*(hw-4.5)*IN);
+    const t=new THREE.Mesh(new THREE.TorusGeometry((tr+rr)/2*IN,(tr-rr)/2*IN,16,40),tireM);t.scale.z=(8.9*IN)/((tr-rr)*IN);g.add(t);
+    const w=new THREE.Mesh(new THREE.CylinderGeometry(rr*IN,rr*IN,8*IN,32),rimM);w.rotation.x=Math.PI/2;g.add(w);carG.add(g)}));
+  stats()}
+function stats(){const hMax=Math.max(...cr(S.upper).map(p=>p[1])),wMax=2*Math.max(...cr(S.plan).map(p=>p[1]));
+  const rows=[['Length',S.L,S.L],['Width',S.W,wMax],['Height',S.H,hMax],['Wheelbase',S.WB,S.WB]].map(([n,t,m])=>{const e=Math.abs(m-t)/t*100;return`<tr><td>${n}</td><td>${t.toFixed(1)} in</td><td>${m.toFixed(1)} in</td><td class="${e<=2?'ok':'warn'}">${e.toFixed(1)}%</td></tr>`}).join('');
+  $('stats').innerHTML=`<table><tr><th>Check</th><th>Target</th><th>Model</th><th>Off by</th></tr>${rows}</table><div class="note" style="color:var(--mute);font-size:13px;margin-top:4px">Over 2% off means the model is "visual only" and can't be used for fit checks.</div>`;save()}
+
+// ---------- 2D tracing canvas ----------
+const svg=$('svg');const NS='http://www.w3.org/2000/svg';
+const COL={upper:'var(--up)',belt:'var(--belt)',lower:'var(--low)',plan:'var(--up)'};
+function vb(){return step===3?`-6 -6 ${S.L+12} ${S.W/2+18}`:`-6 0 ${S.L+12} ${TOP+4}`}
+function toSvg(x,y){return step===3?[x,S.W/2+6-y]:[x,TOP-y]}
+function fromSvg(X,Y){return step===3?[X,S.W/2+6-Y]:[X,TOP-Y]}
+function draw(){svg.setAttribute('viewBox',vb());let h='';const im=S.img[step===3?'top':'side'];
+  if(im&&im.url)h+=`<image href="${im.url}" x="${im.x}" y="${im.y}" width="${im.w}" height="${im.h}" opacity="${im.op}" preserveAspectRatio="none"/>`;
+  // ground, axles
+  if(step!==3){h+=`<line x1="-6" x2="${S.L+6}" y1="${TOP}" y2="${TOP}" stroke="#444" stroke-width=".4"/>`;const tr=tireR();[S.FO,S.FO+S.WB].forEach(x=>h+=`<circle cx="${x}" cy="${TOP-tr}" r="${tr}" fill="none" stroke="#666" stroke-width=".4" stroke-dasharray="1.5 1"/><circle cx="${x}" cy="${TOP-tr}" r=".8" fill="#666"/>`)}
+  else{const cy=S.W/2+6;h+=`<line x1="-6" x2="${S.L+6}" y1="${cy}" y2="${cy}" stroke="#555" stroke-width=".4" stroke-dasharray="2 1.5"/>`;[S.FO,S.FO+S.WB].forEach(x=>h+=`<line x1="${x}" x2="${x}" y1="${cy}" y2="${cy-S.W/2}" stroke="#666" stroke-width=".4" stroke-dasharray="1.5 1"/>`)}
+  const curves=step===3?['plan']:['lower','belt','upper'];
+  curves.forEach(c=>{const d=cr(S[c]).map(p=>toSvg(...p).map(n=>n.toFixed(2)).join(',')).join(' ');h+=`<polyline points="${d}" fill="none" stroke="${COL[c]}" stroke-width=".7"/>`;
+    S[c].forEach((p,i)=>{const[X,Y]=toSvg(...p);h+=`<circle class="pt" data-c="${c}" data-i="${i}" cx="${X}" cy="${Y}" r="2" fill="${COL[c]}" stroke="#0b0b10" stroke-width=".5" style="cursor:grab"/>`})});
+  if(calib)h+=`<text x="2" y="8" fill="var(--warn)" font-size="4">${calib.n===0?'Click the FRONT wheel centre on the photo':'Now click the REAR wheel centre'}</text>`;
+  svg.innerHTML=h}
+function svgPt(e){const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;const q=p.matrixTransform(svg.getScreenCTM().inverse());return[q.x,q.y]}
+let drag=null;
+svg.addEventListener('pointerdown',e=>{
+  if(calib){const[X,Y]=svgPt(e);const im=S.img[calib.view];const px=[(X-im.x)/im.w*im.nw,(Y-im.y)/im.h*im.nh];calib.pts.push(px);calib.n++;
+    if(calib.n===2){const[a,b]=calib.pts,dpx=Math.hypot(b[0]-a[0],b[1]-a[1]),s=S.WB/dpx;im.w=im.nw*s;im.h=im.nh*s;
+      const tr=tireR();const ax=calib.view==='top'?S.W/2+6:TOP-tr;im.x=S.FO-a[0]*s;im.y=ax-a[1]*s;calib=null;$('msg').textContent='Calibrated: the photo is now at real scale.'}
+    draw();return}
+  const t=e.target.closest('.pt');if(!t)return;drag={c:t.dataset.c,i:+t.dataset.i};svg.setPointerCapture(e.pointerId)});
+svg.addEventListener('pointermove',e=>{if(!drag)return;const[X,Y]=svgPt(e);let[x,y]=fromSvg(X,Y);const arr=S[drag.c],i=drag.i;
+  if(i===0)x=0;else if(i===arr.length-1)x=S.L;else x=Math.min(arr[i+1][0]-1,Math.max(arr[i-1][0]+1,x));
+  arr[i]=[+x.toFixed(1),+Math.max(0,y).toFixed(1)];draw();build()});
+svg.addEventListener('pointerup',()=>drag=null);
+
+// ---------- steps ----------
+const LEG={1:'',2:'<span style="color:var(--up)"><b>Blue</b> roof, hood and trunk outline</span><span style="color:var(--belt)"><b>Yellow</b> beltline (bottom of the windows)</span><span style="color:var(--low)"><b>Red</b> bottom of the body</span><span>Dashed circles: wheels at the real wheelbase</span>',3:'<span style="color:var(--up)"><b>Blue</b> half-width seen from above; the other half is mirrored</span>',4:''};
+function imgControls(view){const im=S.img[view];return`<div class="row" style="margin-top:6px"><label class="f">Reference photo (${view} view)<input type="file" accept="image/*" id="file"></label>
+  <button id="cal" ${im?'':'disabled'}>Calibrate on wheels</button><label class="f">Photo opacity<input type="range" id="op" min="0.1" max="1" step="0.05" value="${im?im.op:0.6}" style="width:120px"></label></div><div id="msg"></div>`}
+function panel(){const P=$('panel');
+  if(step===1)P.innerHTML=`<h2>Start from real numbers</h2><p>Modders start by scaling a box to the car's published size. Enter the measurements; defaults are published 1973–77 Regal coupe figures, and sources disagree on length, width and height, so check yours.</p>
+   <div class="row">${[['L','Length'],['W','Width'],['H','Height'],['WB','Wheelbase'],['FO','Front axle from nose']].map(([k,n])=>`<label class="f">${n} (in)<input type="number" step="0.1" id="d_${k}" value="${S[k]}"></label>`).join('')}<label class="f">Tire size<input id="d_tire" value="${S.tire}"></label></div>`;
+  if(step===2)P.innerHTML=`<h2>Trace the side view</h2><p>Load a straight side photo or blueprint, click both wheel centres to snap it to real scale, then drag the dots onto the car's outline.</p>${imgControls('side')}`;
+  if(step===3)P.innerHTML=`<h2>Trace the top view</h2><p>Load a top-down photo or blueprint, calibrate on the two axles, then drag the dots to the body's edge. Glass leans in by the tumblehome amount.</p>${imgControls('top')}<label class="f" style="margin-top:6px">Greenhouse width vs body (tumblehome)<input type="range" id="tum" min="0.6" max="0.95" step="0.01" value="${S.tumble}" style="width:180px"></label>`;
+  if(step===4){const rec={...S,img:undefined};P.innerHTML=`<h2>Body recipe</h2><p>The whole body is this small recipe, not a hand-pushed mesh. It can be shared, versioned, remixed and rebuilt at any detail level, then given the standard slots for wheels, bumpers and seats.</p><div class="row"><button id="copy">Copy recipe</button><button id="reset">Start over</button></div><pre>${JSON.stringify(rec,null,1).replace(/[<>&]/g,'')}</pre>`}
+  $('legend').innerHTML=LEG[step];bind()}
+function bind(){
+  ['L','W','H','WB','FO'].forEach(k=>{const el=$('d_'+k);if(el)el.onchange=()=>{const v=+el.value;if(!(v>0))return;if(k==='L'){const f=v/S.L;['upper','belt','lower','plan'].forEach(c=>S[c]=S[c].map(([x,y])=>[+(x*f).toFixed(1),y]))}
+    if(k==='W'){const f=v/S.W;S.plan=S.plan.map(([x,y])=>[x,+(y*f).toFixed(1)])}if(k==='H'){const f=v/S.H;S.upper=S.upper.map(([x,y])=>[x,y>S.H*0.8?+(y*f).toFixed(1):y])}S[k]=v;draw();build()}});
+  if($('d_tire'))$('d_tire').onchange=e=>{S.tire=e.target.value;draw();build()};
+  if($('file'))$('file').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{const img=new Image();img.onload=()=>{const view=step===3?'top':'side';const w=S.L,h=w*img.height/img.width;
+    S.img[view]={url:r.result,nw:img.width,nh:img.height,x:0,y:step===3?0:TOP-h,w,h,op:0.6};panel();draw()};img.src=r.result};r.readAsDataURL(f)};
+  if($('cal'))$('cal').onclick=()=>{calib={view:step===3?'top':'side',n:0,pts:[]};draw()};
+  if($('op'))$('op').oninput=e=>{const im=S.img[step===3?'top':'side'];if(im){im.op=+e.target.value;draw()}};
+  if($('tum'))$('tum').oninput=e=>{S.tumble=+e.target.value;build()};
+  if($('copy'))$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(JSON.stringify({...S,img:undefined},null,1));$('copy').textContent='Copied'}catch{$('copy').textContent='Copy blocked here'}};
+  if($('reset'))$('reset').onclick=()=>{S=JSON.parse(JSON.stringify(DEF));panel();draw();build()}}
+function go(n){step=n;calib=null;[1,2,3,4].forEach(i=>$('s'+i).classList.toggle('on',i===n));panel();draw()}
+[1,2,3,4].forEach(i=>$('s'+i).onclick=()=>go(i));
+
+// ---------- keep work across reloads (photos excluded) ----------
+function save(){window.claude?.hot?.snapshot?.(()=>({S:{...S,img:{side:null,top:null}},step}))}
+function size(){const w=view.clientWidth,h=view.clientHeight;if(!w||!h)return;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
+new ResizeObserver(size).observe(view);
+function boot(d){if(d&&d.S){S={...DEF,...d.S};step=d.step||1}go(step);build();size()}
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data);
+(function loop(){ctl.update();R.render(SC,cam);requestAnimationFrame(loop)})();
+}
+</script>
+</body>
+</html>
