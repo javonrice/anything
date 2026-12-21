@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Virtual garage</title>
+<meta name="claude:search" content="Interactive 3D garage with two original cars, the Kaido sedan and the Bellamar coupe. Change paint, wheels, tires, ride height, front and rear styling, body parts and vinyl roofs, pull the car apart, and move parts from one car to the other. Runs entirely in the browser.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@500;600;700&family=Saira:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="web/style.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
+</head>
+<body>
+<main class="app">
+  <section class="stage" aria-label="Your car">
+    <canvas id="view" tabindex="0" aria-label="3D view of the car. Drag to turn it, pinch or scroll to zoom, arrow keys also turn it."></canvas>
+    <header class="top">
+      <div class="cars" role="group" aria-label="Choose a car" id="cars"></div>
+      <div class="hist"><button id="undo" class="ic" aria-label="Undo"><svg viewBox="0 0 24 24"><path d="M9 7 4 12l5 5M4 12h10a5 5 0 0 1 0 10h-2"/></svg></button><button id="redo" class="ic" aria-label="Redo"><svg viewBox="0 0 24 24"><path d="m15 7 5 5-5 5M20 12H10a5 5 0 0 0 0 10h2"/></svg></button></div>
+    </header>
+    <div class="plate"><label for="nm">Build name</label><input id="nm" maxlength="28" autocomplete="off" spellcheck="false"><p id="kind"></p></div>
+    <div class="tools" role="group" aria-label="Look around">
+      <button data-t="spin" aria-pressed="false">Turntable</button><button data-t="open" aria-pressed="false">Open doors</button><button data-t="lights" aria-pressed="false">Lights</button><button data-t="apart" aria-pressed="false">Pull apart</button>
+    </div>
+    <div class="load" id="load" role="status"><div><p id="loadt">Loading the garage</p><progress id="bar" max="100" value="5"></progress></div></div>
+  </section>
+  <aside class="panel" aria-label="Parts and paint">
+    <nav class="tabs" role="tablist" id="tabs"></nav>
+    <div class="body" id="body" role="tabpanel"></div>
+  </aside>
+</main>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script type="module" src="web/app.js"></script>
+</body>
+</html>

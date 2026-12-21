@@ -34,5 +34,5 @@ export default {
   },
   slot: { nose: { y0: .20, y1: .682, bumper: .548, plate: .43 }, tail: { y0: .27, y1: 1.00, bumper: .640, plate: .80 } },
   cabinBox: { floor: .30, dash: 1.62, rowF: 2.23, rowR: 3.08, halfW: .70 },
-  stock: { front: 'executive', rear: 'wraparound', wheel: 'seven', rim: 17, tireW: 215, roof: 'painted', trim: 'chrome', mirrors: 'aero', paint: 'pearlwhite', exhaust: 'dual' },
+  stock: { front: 'executive', rear: 'wraparound', wheel: 'seven', rim: 18, tireW: 225, roof: 'painted', trim: 'chrome', mirrors: 'aero', paint: 'green', exhaust: 'dual' },
 };

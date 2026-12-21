@@ -11,13 +11,13 @@ export const roofs = {
   painted: { name: 'Painted' }, black: { name: 'Gloss black' }, landau: { name: 'Landau vinyl', vinyl: 'rear' }, full: { name: 'Full vinyl', vinyl: 'all' }, halo: { name: 'Halo vinyl', vinyl: 'halo' }, glass: { name: 'Glass panel', open: 'sun' }, twin: { name: 'Twin glass tops', open: 'twin' },
 };
 export const schemes = { solid: { name: 'Solid' }, twotone: { name: 'Two-tone' }, rally: { name: 'Twin stripes' }, offset: { name: 'Offset stripe' }, hoodtop: { name: 'Contrast top' } };
-export const trims = { chrome: { name: 'Chrome' }, blackGloss: { name: 'Blackout' }, paint: { name: 'Body colour' } };
+export const trims = { chrome: { name: 'Chrome' }, blackGloss: { name: 'Blackout' }, paint: { name: 'Body color' } };
 
 const memo = (S, k, f) => { if (S[k.slot]?.key === k.key) return S[k.slot].val; const val = f(); S[k.slot] = { key: k.key, val }; return val; };
 export function garage() { const store = {}; return { build: (d, c) => assemble(d, c, store[d.id] ??= {}) }; }
 
 export function defaults(d) {
-  return { car: d.id, paint: d.stock.paint, paint2: 'graphite', finish: 'metallic', scheme: 'solid', front: d.stock.front, rear: d.stock.rear, hood: 'stock', kit: 'none', flare: 'none', spoiler: 'none', mirrors: d.stock.mirrors, exhaust: d.stock.exhaust, roof: d.stock.roof, vinyl: 'bone', trim: d.stock.trim, tint: 25, wheel: d.stock.wheel, wheelFinish: d.stock.wheel === 'wire' ? 'chrome' : 'silver', caliper: 'steel', rim: d.stock.rim, tireW: d.stock.tireW, profile: d.stock.rim > 16 ? 55 : 70, whitewall: d.id === 'bellamar' ? 1 : 0, heightF: 0, heightR: 0, camber: 0, poke: 0, interior: d.id === 'bellamar' ? 'oxblood' : 'stone', plate: d.id === 'bellamar' ? 'SUNDAY' : 'KAIDO' };
+  return { car: d.id, paint: d.stock.paint, paint2: 'graphite', finish: 'metallic', scheme: 'solid', front: d.stock.front, rear: d.stock.rear, hood: 'stock', kit: 'none', flare: 'none', spoiler: 'none', mirrors: d.stock.mirrors, exhaust: d.stock.exhaust, roof: d.stock.roof, vinyl: 'bone', trim: d.stock.trim, tint: 25, wheel: d.stock.wheel, wheelFinish: d.stock.wheel === 'wire' ? 'chrome' : 'silver', caliper: 'steel', rim: d.stock.rim, tireW: d.stock.tireW, profile: d.stock.rim > 16 ? 45 : 70, whitewall: d.id === 'bellamar' ? 1 : 0, heightF: 0, heightR: 0, camber: 0, poke: 0, interior: d.id === 'bellamar' ? 'oxblood' : 'stone', plate: d.id === 'bellamar' ? 'SUNDAY' : 'KAIDO' };
 }
 
 function context(d) {
@@ -35,7 +35,8 @@ function context(d) {
 function assemble(d, cfg, S) {
   const t0 = performance.now(), c = memo(S, { slot: 'ctx', key: '1' }, () => context(d)), out = [];
   const t1 = performance.now(), K = (...k) => k.map(x => cfg[x]).join('|');
-  out.push(...memo(S, { slot: 'lower', key: K('front', 'rear', 'hood', 'scheme', 'trim') }, () => lower(c, cfg)));
+  const cutKey = K('front', 'rear', 'hood'), raw = memo(S, { slot: 'cut', key: cutKey }, () => lower(c, cfg));
+  out.push(...memo(S, { slot: 'lower', key: cutKey + '|' + K('scheme', 'trim') }, () => raw.flatMap(x => x.panel ? PAINTED(x.id, x.part, x.m, cfg, c) : [{ ...x, mat: x.mat === '~trim' ? cfg.trim : x.mat[0] === '~' && cfg.trim !== 'chrome' ? cfg.trim : x.mat.replace('~', '') }]).filter(x => x.m.i.length)));
   out.push(...memo(S, { slot: 'cabin', key: K('roof', 'trim', 'scheme') }, () => cabin(c, cfg)));
   out.push(...memo(S, { slot: 'inside', key: '1' }, () => [...interior(c).map(([mat, m], i) => ({ id: 'inside' + i, part: 'interior', mat, m })), ...under(c)]));
   out.push(...memo(S, { slot: 'bolt', key: K('kit', 'flare', 'spoiler', 'mirrors', 'exhaust', 'trim') }, () => bolt(c, cfg)));
@@ -57,7 +58,7 @@ const PAINTED = (id, part, m, cfg, c, extraDepth = .02) => { // panel, split for
 };
 
 function regions(c, m, style, kind, comps, trimMat) {
-  const nose = kind === 'nose', n = nose ? 0 : 1, C = c.corner[n], Y = nose ? c.yF : c.yR, x0 = nose ? 0 : c.d.L, end = nose ? 'f' : 'r', T = x => x === 'chrome' && trimMat !== 'chrome' ? (trimMat === 'paint' ? 'paint' : 'blackGloss') : x;
+  const nose = kind === 'nose', n = nose ? 0 : 1, C = c.corner[n], Y = nose ? c.yF : c.yR, x0 = nose ? 0 : c.d.L, end = nose ? 'f' : 'r', T = x => x === 'chrome' ? '~chrome' : x;
   for (const r of style.regions) {
     let f; if (r.ring) { const [a, b, rad] = r.ring; f = (v, k) => Math.abs(v[k] - x0) > .9 ? 1 : Math.hypot(Math.abs(v[k + 2]) + Math.abs(v[k] - x0) - a * C, v[k + 1] - Y(b)) - rad; }
     else f = views[nose ? 'front' : 'rear'](roundPoly(r.poly.map(([a, b, q]) => [a * C, Y(b), q ?? .004])), x0);
@@ -69,7 +70,7 @@ function regions(c, m, style, kind, comps, trimMat) {
 }
 
 function lower(c, cfg) {
-  const { d, base } = c, o = [], L = d.L, F = fronts[cfg.front], Q = rears[cfg.rear], H = hoods[cfg.hood], P = (...a) => o.push(...PAINTED(...a, cfg, c)); let m = base.lower, a;
+  const { d, base } = c, o = [], L = d.L, F = fronts[cfg.front], Q = rears[cfg.rear], H = hoods[cfg.hood], P = (id, part, m) => o.push({ id, part, m, panel: true }); let m = base.lower, a;
   for (const k of [0, 1]) m = cut(m, views.sideX(c.archs[k], 1.7), 0, .010)[1];
   [a, m] = cut(m, (v, k) => Math.max((3.75 - v[k + 8]) * .1, .10 - v[k + 9], v[k + 9] - L + .10), 0, .1); o.push({ id: 'floor', part: 'body', mat: 'black', m: both(a) });
   // opening for the cabin
@@ -88,7 +89,7 @@ function lower(c, cfg) {
   if (F.cover) { const y = d.slot.nose.bumper, C = c.corner[0]; [a, m] = cut(m, views.front([[-.5, -.5], [2, -.5], [2, y], [.41 * C, y], [.40 * C, 2], [-.5, 2]], 0), .005); P('cover_f', 'bumper_f', both(a)); }
   if (Q.cover) { const y = d.slot.tail.bumper, C = c.corner[1]; [a, m] = cut(m, views.rear([[-.5, -.5], [2, -.5], [2, y], [-.5, y]], L), .005); P('cover_r', 'bumper_r', both(a)); }
   d.cuts.doors.forEach((D, i) => { [a, m] = cut(m, views.side(roundPoly(D.poly), 1.02), .006); const side = 'fr'[i]; for (const [s, g] of [['l', a], ['r', mirror(a)]]) { P(`door_${side}${s}`, `door_${side}${s}`, g); o.push({ id: `doorcard_${side}${s}`, part: `door_${side}${s}`, mat: 'trim', m: offset(clip(g, (v, k) => 1.9 - v[k + 8]), -.035) }); }
-    const h = c.sideHit(...D.handle); if (h) { const sl = cfg.trim === 'chrome' ? 'chrome' : cfg.trim, g = merge(move(map(softBox(.17, .026, .028, 4, 10), (x, y, z) => [x, y, z - x * x * 1.6]), D.handle[0], D.handle[1], h.h + .017)); for (const [s, q] of [['l', g], ['r', mirror(g)]]) o.push({ id: `handle_${side}${s}`, part: `door_${side}${s}`, mat: sl, m: q }); } });
+    const h = c.sideHit(...D.handle); if (h) { const sl = '~trim', g = merge(move(map(softBox(.17, .026, .028, 4, 10), (x, y, z) => [x, y, z - x * x * 1.6]), D.handle[0], D.handle[1], h.h + .017)); for (const [s, q] of [['l', g], ['r', mirror(g)]]) o.push({ id: `handle_${side}${s}`, part: `door_${side}${s}`, mat: sl, m: q }); } });
   if (d.cuts.fuel) { const [x, y, r] = d.cuts.fuel;[a, m] = cut(m, views.side(circle(x, y, r, 36)), .004); P('fuel', 'body', mirror(a)); P('fuel_blank', 'body', a); }
   P('shell', 'body', both(m)); // folded lips around the wheel openings come with the shell edge
   // number plates sit on whatever face is there
