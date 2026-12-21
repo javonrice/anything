@@ -4,94 +4,134 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Project car garage</title>
-<meta name="claude:search" content="A browser 3D garage proof of concept for customizing a classic 1970s coupe. Spin the car, click any part, change paint, glass tint, wheels, tires, ride height and brakes, step into the cabin, or type plain-English edits. Each part shows separate visual, catalog and physical-fit status. Like a racing game's tuning garage.">
+<meta name="claude:search" content="A prompt-to-build 3D garage for a classic 1970s coupe. Describe a build in plain English, watch it appear in a live 3D preview, then refine it in chat, plan before applying, click parts to edit them, restore earlier versions and read a build sheet with evidence status for every part. Works like an AI app builder, but for project cars.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--bg:#0b0b10;--panel:#14141b;--line:#2a2a35;--ink:#f2f2f5;--mute:#a3a3b2;--mint:#b8f5d0;--warn:#ffd27a;--bad:#ff8a8a}
+:root{color-scheme:dark;--bg:#0b0b10;--panel:#121218;--card:#191921;--line:#2a2a35;--ink:#f2f2f5;--mute:#a3a3b2;--mint:#b8f5d0;--warn:#ffd27a;--bad:#ff8a8a;--info:#9cc7ff}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0}
-body{background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;display:grid;grid-template-rows:auto 1fr;overflow:hidden}
-header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:10px 16px;border-bottom:1px solid var(--line)}
-h1{font:700 22px/1.05 'Space Grotesk',system-ui,sans-serif;margin:0}
-header small{color:var(--mute)}
-main{display:grid;grid-template-columns:minmax(0,1fr) 340px;min-height:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow:hidden}
+h1,h2,h3{font-family:'Space Grotesk',system-ui,sans-serif;margin:0}
+button,input,select,textarea{font:inherit;color:var(--ink)}
+button{background:#22222c;border:1px solid var(--line);border-radius:8px;min-height:40px;padding:0 12px;cursor:pointer}
+button:hover{border-color:var(--mint)}
+button.on,button.pri{background:var(--mint);color:#0b0b10;border-color:var(--mint);font-weight:600}
+button:disabled{opacity:.45;cursor:not-allowed}
+:focus-visible{outline:2px solid var(--mint);outline-offset:2px}
+.ok{color:var(--mint)}.warn{color:var(--warn)}.bad{color:var(--bad)}.info{color:var(--info)}.mute{color:var(--mute)}
+/* start screen */
+#start{position:fixed;inset:0;z-index:5;display:grid;place-items:center;padding:24px 16px;overflow:auto;background:radial-gradient(1200px 600px at 50% 110%,#1d3b2c 0%,#0b0b10 60%)}
+#start .box{width:min(760px,100%)}
+#start h1{font-size:clamp(34px,6vw,52px);line-height:1.05}
+#start p{color:var(--mute);margin:10px 0 20px}
+.prompt{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px}
+.prompt textarea{width:100%;min-height:96px;resize:vertical;background:none;border:0;outline:none;font-size:17px}
+.prow{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+.carpill{display:inline-flex;gap:6px;align-items:center;background:#22222c;border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:14px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.chips button{border-radius:999px;font-size:14px;min-height:36px}
+/* editor */
+#app{display:grid;grid-template-rows:auto 1fr;height:100%}
+header{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line);background:var(--panel)}
+header h2{font-size:17px;margin-right:auto}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{border:0;border-radius:0}
+main{display:grid;grid-template-columns:380px minmax(0,1fr);min-height:0}
+#chat{display:grid;grid-template-rows:1fr auto;min-height:0;border-right:1px solid var(--line);background:var(--panel)}
+#thread{overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:12px}
+.msg{border-radius:12px;padding:10px 12px;max-width:100%}
+.me{align-self:flex-end;background:#26263a;max-width:88%}
+.ai{background:var(--card);border:1px solid var(--line)}
+.ai ul{margin:6px 0 0;padding-left:0;list-style:none;font-size:14px}
+.ai li{padding:2px 0}
+.ver{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px;padding-top:8px;border-top:1px solid var(--line);font-size:13px;color:var(--mute)}
+.ver button{min-height:32px;font-size:13px}
+.sug{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.sug button{min-height:32px;font-size:13px;border-radius:999px}
+#composer{padding:10px;border-top:1px solid var(--line)}
+#composer textarea{width:100%;min-height:64px;max-height:160px;resize:vertical;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;font-size:16px}
+#composer .prow{margin-top:8px}
+#stage{display:grid;grid-template-rows:minmax(0,1fr) auto;min-height:0}
 #view{position:relative;min-height:0}
 #c{width:100%;height:100%;display:block;touch-action:none}
 #hud{position:absolute;left:12px;top:12px;display:flex;gap:8px;flex-wrap:wrap}
-#loading{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute)}
-aside{border-left:1px solid var(--line);background:var(--panel);overflow-y:auto;padding:14px 16px 40px}
-h2{font:700 16px/1.2 'Space Grotesk',sans-serif;margin:18px 0 8px}
-h2:first-child{margin-top:0}
-button,select,input{font:inherit;color:var(--ink)}
-button{background:#22222c;border:1px solid var(--line);border-radius:8px;min-height:40px;padding:0 12px;cursor:pointer}
-button:hover{border-color:var(--mint)}
-button.on{background:var(--mint);color:#0b0b10;border-color:var(--mint)}
-button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--mint);outline-offset:2px}
-label{display:grid;grid-template-columns:110px minmax(0,1fr) 64px;align-items:center;gap:8px;margin:6px 0;color:var(--mute)}
-label output{color:var(--ink);text-align:right;font-variant-numeric:tabular-nums}
+#hint{position:absolute;left:12px;bottom:12px;font-size:13px;color:var(--mute);background:#0b0b10cc;padding:4px 8px;border-radius:6px}
+#insp{position:absolute;right:12px;top:12px;width:min(300px,calc(100% - 24px));max-height:calc(100% - 24px);overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;display:none}
+#insp.open{display:block}
+#insp h3{font-size:17px}
+.ctl{display:grid;grid-template-columns:96px minmax(0,1fr) 56px;gap:8px;align-items:center;margin:8px 0;color:var(--mute);font-size:14px}
+.ctl output{color:var(--ink);text-align:right;font-variant-numeric:tabular-nums}
 input[type=range]{width:100%;accent-color:var(--mint)}
-input[type=color]{width:100%;height:36px;border:1px solid var(--line);background:none;border-radius:6px}
-select{background:#22222c;border:1px solid var(--line);border-radius:8px;height:40px;padding:0 8px;width:100%}
-#ai{display:flex;gap:8px}
-#ai input{flex:1;background:#0b0b10;border:1px solid var(--line);border-radius:8px;height:44px;padding:0 10px;font-size:16px}
-pre{background:#0b0b10;border:1px solid var(--line);border-radius:8px;padding:8px;font-size:13px;white-space:pre-wrap;max-height:160px;overflow:auto;margin:8px 0 0}
-.part{border:1px solid var(--line);border-radius:10px;padding:10px;background:#0f0f15}
-.part b{font-family:'Space Grotesk',sans-serif;font-size:17px}
-.chips{display:grid;gap:4px;margin-top:8px}
-.chip{display:flex;justify-content:space-between;gap:8px;font-size:13px;border-radius:6px;padding:4px 8px;background:#1b1b24}
-.chip span:last-child{font-weight:600}
-.ok{color:var(--mint)}.warn{color:var(--warn)}.bad{color:var(--bad)}
-.row{display:flex;gap:8px;flex-wrap:wrap}
-ul{padding-left:18px;margin:6px 0;color:var(--mute);font-size:14px}
+input[type=color]{width:100%;height:34px;border:1px solid var(--line);background:none;border-radius:6px}
+select{background:#22222c;border:1px solid var(--line);border-radius:8px;height:36px;padding:0 6px;width:100%}
+.ev{display:grid;gap:4px;margin-top:10px}
+.ev div{display:flex;justify-content:space-between;gap:8px;font-size:13px;background:#13131a;border-radius:6px;padding:4px 8px}
+#sheet{border-top:1px solid var(--line);background:var(--panel);max-height:34vh;overflow:auto}
+#sheet summary{padding:8px 12px;cursor:pointer;font-weight:600}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:6px 12px;border-top:1px solid var(--line);vertical-align:top}
+th{color:var(--mute);font-weight:600}
+.badge{display:inline-block;border-radius:999px;padding:1px 8px;font-size:12px;font-weight:600;background:#22222c;white-space:nowrap}
 .note{font-size:13px;color:var(--mute)}
-@media(max-width:820px){body{overflow:auto;grid-template-rows:auto 60vh auto}main{grid-template-columns:1fr;grid-row:2 / span 2}aside{border-left:0;border-top:1px solid var(--line);overflow:visible}}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--mint);color:#0b0b10;padding:8px 14px;border-radius:8px;font-weight:600;display:none;z-index:9}
+@media(max-width:860px){body{overflow:auto}#app{height:auto}main{grid-template-columns:1fr}#chat{order:2;border-right:0;border-top:1px solid var(--line)}#thread{max-height:50vh}#stage{grid-template-rows:60vh auto}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px}.stack td{display:flow-root;border:0;padding:3px 12px;padding-inline-start:8.5em}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-7.5em;color:var(--mute)}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
 </style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<header><h1>Project car garage</h1><small>Proof of concept · generic 1970s coupe stand-in, not a manufacturer model</small></header>
+<section id="start">
+<div class="box">
+<h1>What are we building?</h1>
+<p>Describe the car you want. The garage builds a first version you can keep refining in chat or by clicking parts.</p>
+<form id="startForm" class="prompt">
+<textarea id="startText" aria-label="Describe your build" placeholder="e.g. Pro-touring '77 coupe, candy maroon, 18 inch black wheels, lowered 2 inches, 13 inch big brakes"></textarea>
+<div class="prow"><span class="carpill">Car: 1973–77 A-body coupe template · 1977 Regal</span><span style="display:flex;gap:8px"><button type="button" disabled title="Photo and video upload come in a later phase">Upload photos</button><button class="pri">Build it</button></span></div>
+</form>
+<div class="chips" id="starters"></div>
+<p class="note">Proof of concept. The car is a generic 1970s coupe stand-in, not a manufacturer model, and the starting setup is sample data. A rule parser stands in for the AI.</p>
+</div>
+</section>
+
+<div id="app">
+<header>
+<h2 id="pname">Untitled build</h2>
+<div class="seg" role="group" aria-label="Chat mode"><button id="mBuild" class="on">Build</button><button id="mPlan">Plan</button></div>
+<button id="bVisual">Visual edit</button>
+<button id="bRemix">Remix</button>
+<button id="bShare">Share</button>
+</header>
 <main>
-<div id="view"><canvas id="c" aria-label="3D car viewer"></canvas><div id="loading">Loading 3D engine…</div>
-<div id="hud"><button id="bOrbit" class="on">Outside</button><button id="bCabin">Enter cabin</button><button id="bUndo">Undo</button></div></div>
-<aside>
-<h2>Tell the AI what to change</h2>
-<form id="ai"><input id="aiText" placeholder="e.g. candy red, 18 inch wheels, lower 2 inches" autocomplete="off"><button>Apply</button></form>
-<p class="note">This demo uses a rule parser. In the product an LLM returns the same JSON patch through tool calls, and the app validates it before applying.</p>
-<pre id="patch">{}</pre>
-
-<h2>Selected part</h2>
-<div id="sel" class="part"><b>Click any part</b><div class="note">Body panels, glass, wheels, tires, brakes, seats, dash and steering wheel are separate, named parts.</div></div>
-
-<h2>Paint and glass</h2>
-<label>Body colour<input type="color" id="paint" value="#1f3a5f"><output id="paintO"></output></label>
-<label>Finish<select id="finish"><option value="gloss">Gloss clearcoat</option><option value="metallic">Metallic</option><option value="satin">Satin</option><option value="candy">Candy</option></select><output></output></label>
-<label>Window tint<input type="range" id="tint" min="5" max="90" value="70"><output id="tintO"></output></label>
-
-<h2>Wheels and tires</h2>
-<label>Wheel diameter<input type="range" id="rim" min="14" max="22" step="1" value="15"><output id="rimO"></output></label>
-<label>Tire width (mm)<input type="range" id="tw" min="195" max="315" step="10" value="225"><output id="twO"></output></label>
-<label>Aspect ratio<input type="range" id="ar" min="25" max="75" step="5" value="70"><output id="arO"></output></label>
-<label>Wheel finish<select id="wfin"><option value="chrome">Chrome</option><option value="black">Gloss black</option><option value="gold">Gold</option><option value="silver">Painted silver</option></select><output></output></label>
-<p class="note" id="tireMath"></p>
-
-<h2>Suspension and brakes</h2>
-<label>Ride height<input type="range" id="ride" min="-4" max="3" step="0.5" value="0"><output id="rideO"></output></label>
-<label>Brakes<select id="brk"><option value="stock">Stock-size rotor (11 in proxy)</option><option value="bbk13">13 in big brake kit</option><option value="bbk14">14 in big brake kit</option></select><output></output></label>
-<p class="note" id="fitMsg"></p>
-
-<h2>Build sheet</h2>
-<ul id="sheet"></ul>
-<p class="note">Sample starting setup, not factory data. Every change stays "visual only" until a catalog record and a measured fit check back it.</p>
-</aside>
+<section id="chat">
+<div id="thread" aria-live="polite"></div>
+<form id="composer">
+<textarea id="cText" placeholder="Ask for a change… e.g. make it satin black, 17s, raise 1 inch"></textarea>
+<div class="prow"><span class="note" id="modeNote">Build mode: changes apply straight away.</span><button class="pri">Send</button></div>
+</form>
+</section>
+<section id="stage">
+<div id="view"><canvas id="c" aria-label="3D car preview"></canvas>
+<div id="hud"><button id="bOrbit" class="on">Outside</button><button id="bCabin">Cabin</button></div>
+<div id="hint">Drag to orbit · turn on Visual edit, then click a part</div>
+<aside id="insp" aria-label="Part inspector"></aside>
+</div>
+<details id="sheet" open><summary>Build sheet</summary><table class="stack"><thead><tr><th>Item</th><th>Choice</th><th>Evidence</th><th>Next step</th></tr></thead><tbody id="sheetBody"></tbody></table>
+<p class="note" style="padding:0 12px 10px">Evidence states: Concept · Unknown · Needs review · Conflict · Catalog match · Inspection record. Nothing here is a catalog match yet, because no supplier is connected.</p></details>
+</section>
 </main>
+</div>
+<div id="toast" role="status"></div>
+<span id="loading" hidden></span>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
-const IN=0.0254; // metres per inch
-const state={paint:'#1f3a5f',finish:'gloss',tint:70,rim:15,tw:225,ar:70,wfin:'chrome',ride:0,brk:'stock',view:'orbit'};
-const hist=[];
+const IN=0.0254;
+const BASE={paint:'#1f3a5f',finish:'gloss',tint:70,rim:15,tw:225,ar:70,wfin:'chrome',ride:0,brk:'stock'};
+let state={...BASE};
 const PARTS={}; // id -> {mesh(es), meta}
 
 const canvas=$('c'),view=$('view');
@@ -188,7 +228,8 @@ function buildWheels(){
   return{t,rot,rr};
 }
 
-// apply state -> scene
+// ---------- scene sync ----------
+let checks=[];
 function apply(){
   paintM.color.set(state.paint);
   const f={gloss:[0.1,0.3,1,0.03],metallic:[0.75,0.3,1,0.05],satin:[0.1,0.65,0.2,0.4],candy:[0.6,0.15,1,0.01]}[state.finish];
@@ -197,65 +238,145 @@ function apply(){
   wheelM.color.set({chrome:'#e8e8ee',black:'#141416',gold:'#c9a24a',silver:'#a9adb5'}[state.wfin]);wheelM.roughness=state.wfin==='chrome'?0.1:0.35;
   const {t,rot,rr}=buildWheels();
   body.position.y=state.ride*IN;
-  // outputs
-  $('paintO').textContent=state.paint;$('tintO').textContent=state.tint+'%';$('rimO').textContent=state.rim+' in';$('twO').textContent=state.tw;$('arO').textContent=state.ar;$('rideO').textContent=(state.ride>0?'+':'')+state.ride+' in';
-  ['paint','finish','tint','rim','tw','ar','wfin','ride','brk'].forEach(k=>{$(k).value=state[k]});
-  $('tireMath').textContent=`${state.tw}/${state.ar}R${state.rim}: sidewall ${t.sideIn.toFixed(2)} in, overall diameter ${t.odIn.toFixed(1)} in. Arch proxy opening 33.9 in.`;
-  // visual-only geometry checks (never a fitment guarantee)
-  const msgs=[];
-  const archR=0.43,need=t.odIn/2*IN,gap=(archR+0.38+state.ride*IN)-(need*2)+(archR-need)*0;
-  const top=need*2, archTop=0.38+archR+state.ride*IN;
-  if(top>archTop-0.01)msgs.push(['bad','Tire top sits above the arch opening on the proxy: likely rub or needs fender work.']);
-  else if(top>archTop-0.04)msgs.push(['warn','Under 1.5 in of tire-to-arch gap on the proxy.']);
-  if(rot>rr-0.012)msgs.push(['bad',`A ${({stock:11,bbk13:13,bbk14:14})[state.brk]} in rotor needs more barrel room than a ${state.rim} in wheel gives on the proxy.`]);
-  if(state.ride<=-3)msgs.push(['warn','Large drop: check frame, exhaust and driveshaft clearance in the real car.']);
-  $('fitMsg').innerHTML=(msgs.length?msgs:[['ok','No visual clash on the proxy. Physical fit still unverified.']]).map(([c,m])=>`<span class="${c}">${m}</span>`).join('<br>');
-  state._clash=msgs.filter(m=>m[0]==='bad').length;
-  $('sheet').innerHTML=[`Paint: ${state.paint} ${state.finish}`,`Glass: ${state.tint}% tint`,`Wheels: ${state.rim} in ${state.wfin}`,`Tires: ${state.tw}/${state.ar}R${state.rim}`,`Ride height: ${state.ride} in`,`Brakes: ${state.brk}`].map(s=>`<li>${s}</li>`).join('');
-  if(selected)showPart(selected);
+  const top=t.odIn*IN, archTop=0.38+0.43+state.ride*IN;
+  checks=[];
+  if(top>archTop-0.01)checks.push({item:'tires',s:'Conflict',m:'Tire top sits above the arch opening on the proxy'});
+  else if(top>archTop-0.04)checks.push({item:'tires',s:'Needs review',m:'Under 1.5 in tire-to-arch gap on the proxy'});
+  if(rot>rr-0.012)checks.push({item:'brakes',s:'Conflict',m:`Rotor needs more barrel room than a ${state.rim} in wheel gives on the proxy`});
+  if(state.ride<=-3)checks.push({item:'ride',s:'Needs review',m:'Large drop: check frame, exhaust and driveshaft clearance'});
+  t.od=t.odIn;state._t=t;
+  renderSheet();if(selected)showPart(selected);save();
 }
+const LABEL={paint:'Paint',finish:'Finish',tint:'Window tint',rim:'Wheel diameter',tw:'Tire width',ar:'Tire aspect ratio',wfin:'Wheel finish',ride:'Ride height',brk:'Brakes'};
+const BRK={stock:'Stock-size rotor (11 in proxy)',bbk13:'13 in big brake kit',bbk14:'14 in big brake kit'};
+function fmt(k,v){if(k==='paint'){const n=Object.keys(COLORS).find(c=>COLORS[c]===v);return n?n+' ('+v+')':v}return k==='tint'?v+'%':k==='rim'?v+' in':k==='ride'?(v>0?'+':'')+v+' in':k==='brk'?BRK[v]:k==='tw'?v+' mm':String(v)}
+const BADGE={'Concept':'info','Unknown':'mute','Needs review':'warn','Conflict':'bad','Catalog match':'ok','Inspection record':'ok'};
+function evidence(item){const c=checks.filter(x=>x.item===item);if(c.some(x=>x.s==='Conflict'))return['Conflict',c.find(x=>x.s==='Conflict').m];if(c.length)return['Needs review',c[0].m];
+  const NEXT={wheels:'No SKU linked: pick a real wheel to check bolt pattern, center bore, offset and brake clearance',tires:'No SKU linked: pick a real tire to check load rating and clearance',brakes:'No SKU linked: confirm spindle, hub and wheel barrel clearance from the kit datasheet'};
+  return NEXT[item]?['Unknown',NEXT[item]]:['Concept','Visual choice; no purchase claim']}
+function renderSheet(){const t=state._t;
+  const rows=[['paint','Paint',`${state.paint} ${state.finish}`],['glass','Glass',`${state.tint}% tint`],['wheels','Wheels',`${state.rim} in ${state.wfin}, 5x4.75 in pattern (reported, unverified)`],['tires','Tires',`${state.tw}/${state.ar}R${state.rim} · ${t.odIn.toFixed(1)} in tall`],['ride','Ride height',fmt('ride',state.ride)],['brakes','Brakes',BRK[state.brk]]];
+  $('sheetBody').innerHTML=rows.map(([k,a,b])=>{const[s,m]=evidence(k);return`<tr><td>${a}</td><td>${b}</td><td><span class="badge ${BADGE[s]}">${s}</span></td><td class="note">${m}</td></tr>`}).join('')}
 
-function commit(patch){hist.push(JSON.stringify(state));Object.assign(state,patch);apply()}
-['paint','finish','tint','rim','tw','ar','wfin','ride','brk'].forEach(k=>$(k).addEventListener('input',e=>{const v=e.target.type==='range'?+e.target.value:e.target.value;commit({[k]:v})}));
-$('bUndo').onclick=()=>{if(hist.length){Object.assign(state,JSON.parse(hist.pop()));apply()}};
+// ---------- versions + chat (Lovable-style loop) ----------
+let versions=[],thread=[],mode='build',pending=null,name='Untitled build';
+function snapshot(){const s={...state};delete s._t;return s}
+function addVersion(label){versions.push({n:versions.length+1,label,state:snapshot()});return versions.length}
+function diff(a,b){return Object.keys(LABEL).filter(k=>a[k]!==b[k])}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function renderThread(){
+  $('thread').innerHTML=thread.map((m,i)=>m.who==='me'?`<div class="msg me">${esc(m.text)}</div>`:
+   `<div class="msg ai"><div>${esc(m.text)}</div>${m.steps?`<ul>${m.steps.map(s=>`<li class="${s[0]}">${s[0]==='ok'?'✓':s[0]==='bad'?'✕':'!'} ${esc(s[1])}</li>`).join('')}</ul>`:''}
+   ${m.plan&&!m.done?`<div class="sug"><button data-approve="${i}" class="pri">Approve plan</button><button data-reject="${i}">Discard</button></div>`:''}
+   ${m.v?`<div class="ver"><span>Version ${m.v}${m.v===versions.length?' · current':''}</span>${m.v!==versions.length?`<button data-restore="${m.v}">Restore</button>`:''}</div>`:''}
+   ${m.sug&&i===thread.length-1?`<div class="sug">${m.sug.map(s=>`<button data-sug="${esc(s)}">${esc(s)}</button>`).join('')}</div>`:''}</div>`).join('');
+  $('thread').scrollTop=1e9}
+function suggestions(){const s=[];
+  if(checks.some(c=>c.s==='Conflict'))s.push(checks.some(c=>c.item==='brakes')?'Go up one wheel size':'Raise it 1 inch');
+  s.push(state.view==='cabin'?'Show outside':'Show me the cabin');
+  s.push(state.finish==='satin'?'Make it gloss':'Try satin finish');
+  if(state.tint<60)s.push('Lighter tint');else s.push('35% tint');
+  return s.slice(0,3)}
+function stepsFor(keys,before){const st=keys.map(k=>['ok',`${LABEL[k]}: ${fmt(k,before[k])} → ${fmt(k,state[k])}`]);
+  checks.forEach(c=>st.push([c.s==='Conflict'?'bad':'warn',`${c.s}: ${c.m}`]));
+  if(keys.some(k=>['rim','tw','ar','brk','ride'].includes(k))&&!checks.length)st.push(['warn','No visual clash on the proxy; physical fit still unknown until a real part is linked']);
+  return st}
 
-// selection
-let selected=null;const ray=new THREE.Raycaster(),ptr=new THREE.Vector2();let down=null;
+function handle(text){
+  thread.push({who:'me',text});
+  const low=text.toLowerCase();
+  if(/cabin|inside|interior/.test(low)&&!/outside/.test(low))setView('cabin');
+  if(/outside|exterior/.test(low))setView('orbit');
+  if(/^undo\b/.test(low)&&versions.length>1){restore(versions.length-1);return}
+  const p=parse(text);const keys=Object.keys(p);
+  if(!keys.length){thread.push({who:'ai',text:/cabin|outside|inside/.test(low)?'Camera moved.':"I couldn't turn that into a change yet. Try paint colours, finishes, wheel size, tire size like 245/45, ride height, tint or brakes.",sug:suggestions()});renderThread();return}
+  if(mode==='plan'){
+    const before=snapshot();const trial={...state,...p};
+    const st=keys.map(k=>['ok',`${LABEL[k]}: ${fmt(k,before[k])} → ${fmt(k,trial[k])}`]);
+    if(keys.some(k=>['rim','tw','ar','brk','ride'].includes(k)))st.push(['warn','Fit checks run when you approve; wheels, tires and brakes stay Unknown until a real part is linked']);
+    thread.push({who:'ai',text:'Here is the plan. Nothing changes until you approve it.',steps:st,plan:p});renderThread();return}
+  commitAI(p,'Done. Here is what changed:');
+}
+function commitAI(p,intro){const before=snapshot();Object.assign(state,p);apply();const keys=diff(before,state);
+  const v=addVersion(keys.map(k=>LABEL[k]).join(', '));
+  thread.push({who:'ai',text:intro,steps:stepsFor(keys,before),v,sug:suggestions()});renderThread()}
+function restore(n){const v=versions[n-1];state={...v.state};apply();const nv=addVersion('Restored version '+n);
+  thread.push({who:'ai',text:`Restored version ${n}. Saved as version ${nv}, so nothing is lost.`,v:nv,sug:suggestions()});renderThread()}
+
+$('thread').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.restore)restore(+b.dataset.restore);
+  else if(b.dataset.sug)handle(b.dataset.sug);
+  else if(b.dataset.approve){const m=thread[+b.dataset.approve];m.done=true;commitAI(m.plan,'Plan applied:')}
+  else if(b.dataset.reject){const m=thread[+b.dataset.reject];m.done=true;thread.push({who:'ai',text:'Plan discarded. The build is unchanged.'});renderThread()}});
+$('composer').addEventListener('submit',e=>{e.preventDefault();const t=$('cText').value.trim();if(!t)return;$('cText').value='';handle(t)});
+$('cText').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();$('composer').requestSubmit()}});
+function setMode(m){mode=m;$('mBuild').classList.toggle('on',m==='build');$('mPlan').classList.toggle('on',m==='plan');$('modeNote').textContent=m==='plan'?'Plan mode: the garage proposes, you approve.':'Build mode: changes apply straight away.';save()}
+$('mBuild').onclick=()=>setMode('build');$('mPlan').onclick=()=>setMode('plan');
+
+// ---------- start screen ----------
+const STARTERS=["Pro-touring '77 on 18s, gloss black, lowered 2 inches, 13 inch big brakes","Lowrider candy maroon, 14 inch gold wheels, lowered 3 inches","Survivor restoration, metallic blue, 15 inch chrome wheels, stock height","Satin grey restomod, 17s, 245/45 tires, 35% tint"];
+$('starters').innerHTML=STARTERS.map(s=>`<button type="button">${esc(s)}</button>`).join('');
+$('starters').onclick=e=>{const b=e.target.closest('button');if(b){$('startText').value=b.textContent;$('startForm').requestSubmit()}};
+function begin(text){$('start').style.display='none';name=text.length>42?text.slice(0,40)+'…':text;$('pname').textContent=name;size();
+  addVersion('Template: 1973–77 A-body coupe');
+  thread.push({who:'ai',text:'Loaded the 1973–77 A-body coupe template (generic stand-in) as version 1.',v:1});
+  handle(text)}
+$('startForm').addEventListener('submit',e=>{e.preventDefault();const t=$('startText').value.trim()||STARTERS[0];begin(t)});
+
+// ---------- visual edit ----------
+let visual=false,selected=null,glow=[];
+$('bVisual').onclick=()=>{visual=!visual;$('bVisual').classList.toggle('on',visual);if(!visual)select(null)};
+const ray=new THREE.Raycaster(),ptr=new THREE.Vector2();let down=null;
 canvas.addEventListener('pointerdown',e=>down=[e.clientX,e.clientY]);
-canvas.addEventListener('pointerup',e=>{if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>5)return;const r=canvas.getBoundingClientRect();ptr.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(ptr,cam);const hit=ray.intersectObjects(car.children,true).find(h=>h.object.userData.part);select(hit?hit.object.userData.part:null)});
-let glow=[];
-function select(id){glow.forEach(([m,e])=>{m.material=e});glow=[];selected=id;if(!id){$('sel').innerHTML='<b>Click any part</b>';return}
-  PARTS[id].meshes.forEach(m=>{const o=m.material;const c=o.clone();c.emissive=new THREE.Color('#2f6b4c');c.emissiveIntensity=0.6;m.material=c;glow.push([m,o])});showPart(id)}
-function showPart(id){const p=PARTS[id];if(!p)return;const m=p.meta.name?p.meta:Object.values(PARTS).find(x=>x===p).meta;
-  const clash=(id.startsWith('tire')||id.startsWith('wheel')||id.startsWith('brake'))&&state._clash;
-  const chips=[['Visual preview','Shown on proxy','ok'],['Catalog match','None linked','warn'],['Physical fit',clash?'Clash on proxy':'Not verified',clash?'bad':'warn']];
-  $('sel').innerHTML=`<b>${m.name||id}</b><div class="note">Part id ${id} · slot ${m.slot||'-'} · ${m.cat||''}</div><div class="chips">${chips.map(([a,b,c])=>`<div class="chip"><span>${a}</span><span class="${c}">${b}</span></div>`).join('')}</div>`}
+canvas.addEventListener('pointerup',e=>{if(!visual||!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>5)return;const r=canvas.getBoundingClientRect();ptr.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(ptr,cam);const hit=ray.intersectObjects(car.children,true).find(h=>h.object.userData.part);select(hit?hit.object.userData.part:null)});
+function select(id){glow.forEach(([m,o])=>{m.material=o});glow=[];selected=id;$('insp').classList.toggle('open',!!id);if(!id)return;
+  (PARTS[id]?.meshes||[]).forEach(m=>{const o=m.material;const c=o.clone();c.emissive=new THREE.Color('#2f6b4c');c.emissiveIntensity=0.6;m.material=c;glow.push([m,o])});showPart(id)}
+const GROUP=id=>id.startsWith('wheel')?'wheels':id.startsWith('tire')?'tires':id.startsWith('brake')?'brakes':id.startsWith('glass')?'glass':id.startsWith('interior')?'interior':'paint';
+const CTLS={paint:[['paint','color'],['finish','select',['gloss','metallic','satin','candy']],['ride','range',-4,3,0.5]],glass:[['tint','range',5,90,5]],wheels:[['rim','range',14,22,1],['wfin','select',['chrome','black','gold','silver']]],tires:[['tw','range',195,315,10],['ar','range',25,75,5],['rim','range',14,22,1]],brakes:[['brk','select',['stock','bbk13','bbk14']]],interior:[]};
+function showPart(id){const p=PARTS[id];if(!p)return;const g=GROUP(id);const[s,m]=g==='interior'?['Concept','Interior options come with the artist-built cabin']:evidence(g==='paint'&&checks.some(c=>c.item==='ride')?'ride':g);
+  $('insp').innerHTML=`<h3>${esc(p.meta.name||id)}</h3><div class="note">Part ${esc(id)} · slot ${esc(p.meta.slot||'-')}</div>
+  ${CTLS[g].map(([k,type,a,b,st])=>`<label class="ctl">${LABEL[k]}${type==='color'?`<input type="color" id="i_${k}" value="${state[k]}">`:type==='select'?`<select id="i_${k}">${a.map(o=>`<option value="${o}"${state[k]===o?' selected':''}>${k==='brk'?BRK[o]:o}</option>`).join('')}</select>`:`<input type="range" id="i_${k}" min="${a}" max="${b}" step="${st}" value="${state[k]}">`}<output>${esc(fmt(k,state[k]))}</output></label>`).join('')}
+  <div class="ev"><div><span>Visual preview</span><span class="ok">Shown on stand-in</span></div><div><span>Catalog match</span><span class="mute">None linked</span></div><div><span>Evidence</span><span class="${BADGE[s]}">${s}</span></div></div><p class="note">${esc(m)}</p>`}
+let editTimer=null,editBefore=null;
+$('insp').addEventListener('input',e=>{const k=e.target.id.slice(2);if(!(k in LABEL))return;if(!editBefore)editBefore=snapshot();
+  state[k]=e.target.type==='range'?+e.target.value:e.target.value;apply();
+  clearTimeout(editTimer);editTimer=setTimeout(()=>{const keys=diff(editBefore,state);if(keys.length){const v=addVersion('Manual: '+keys.map(k=>LABEL[k]).join(', '));thread.push({who:'ai',text:'Manual edit saved.',steps:stepsFor(keys,editBefore),v,sug:suggestions()});renderThread()}editBefore=null},700)});
 
-// cabin camera
-function setView(v){state.view=v;$('bOrbit').classList.toggle('on',v==='orbit');$('bCabin').classList.toggle('on',v==='cabin');
+// ---------- camera, share, remix ----------
+function setView(v){state.view=v;$('bOrbit').classList.toggle('on',v!=='cabin');$('bCabin').classList.toggle('on',v==='cabin');
   if(v==='cabin'){cam.position.set(-0.3,1.1+state.ride*IN,0.38);ctl.target.set(0.0,1.06+state.ride*IN,0.38);ctl.minDistance=0.01;ctl.maxDistance=0.6;ctl.enablePan=false;ctl.maxPolarAngle=Math.PI*0.8}
   else{cam.position.set(5.2,2,5.6);ctl.target.set(0,0.6,0);ctl.minDistance=2;ctl.maxDistance=14;ctl.enablePan=true;ctl.maxPolarAngle=Math.PI*0.49}ctl.update()}
 $('bOrbit').onclick=()=>setView('orbit');$('bCabin').onclick=()=>setView('cabin');
+function toast(t){const el=$('toast');el.textContent=t;el.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>el.style.display='none',2200)}
+$('bShare').onclick=async()=>{const build={name,template:'1973-77 A-body coupe',version:versions.length,choices:snapshot(),evidence:Object.fromEntries(['paint','glass','wheels','tires','ride','brakes'].map(k=>[k,evidence(k)[0]]))};
+  try{await navigator.clipboard.writeText(JSON.stringify(build,null,2));toast('Build copied. In the product this is a read-only share link.')}catch{toast('Copy was blocked here. In the product this is a share link.')}};
+$('bRemix').onclick=()=>{name='Remix of '+name;$('pname').textContent=name;versions=versions.slice(-1).map(v=>({...v,n:1}));thread=[{who:'ai',text:'Remixed into a new project. The original build is untouched.',v:1,sug:suggestions()}];renderThread();save()};
 
-// natural language -> JSON patch (stand-in for the LLM tool call)
-const COLORS={red:'#b3121b','candy red':'#9e0b1f',black:'#0d0d0f',white:'#f2f2f0',silver:'#b9bcc2',blue:'#1f3a5f',green:'#1f5a3a',gold:'#b08a2e',orange:'#d4541a',yellow:'#e0b400',purple:'#4b2a6b',brown:'#4a2f1f',maroon:'#5a1220',grey:'#5d6168',gray:'#5d6168'};
+// ---------- parser: stand-in for LLM tool calls ----------
+const COLORS={red:'#b3121b','candy red':'#9e0b1f','candy maroon':'#5a0f1e',maroon:'#5a1220',black:'#0d0d0f',white:'#f2f2f0',silver:'#b9bcc2',blue:'#1f3a5f',green:'#1f5a3a',gold:'#b08a2e',orange:'#d4541a',yellow:'#e0b400',purple:'#4b2a6b',brown:'#4a2f1f',grey:'#5d6168',gray:'#5d6168',burgundy:'#4e0f1c'};
 function parse(s){s=s.toLowerCase();const p={};let m;
-  for(const c of Object.keys(COLORS).sort((a,b)=>b.length-a.length))if(s.includes(c)&&!/wheel|rim/.test(s.split(c)[1]?.slice(0,8)||'')){p.paint=COLORS[c];break}
-  if(/candy/.test(s))p.finish='candy';else if(/satin|matte/.test(s))p.finish='satin';else if(/metallic/.test(s))p.finish='metallic';
-  if(m=s.match(/(\d{2})\s*(?:inch|in|")/))p.rim=Math.min(22,Math.max(14,+m[1]));
-  if(m=s.match(/(\d{3})\/(\d{2})r?(\d{2})?/)){p.tw=+m[1];p.ar=+m[2];if(m[3])p.rim=+m[3]}
-  if(m=s.match(/(lower|drop)\D*(\d(?:\.\d)?)/))p.ride=-Math.min(4,+m[2]);else if(m=s.match(/(raise|lift)\D*(\d(?:\.\d)?)/))p.ride=Math.min(3,+m[2]);else if(/stock height/.test(s))p.ride=0;
-  if(m=s.match(/(\d{1,2})\s*%\s*tint|tint\D*(\d{1,2})/))p.tint=+(m[1]||m[2]);
-  if(/(black|gold|chrome|silver)\s+(wheels|rims)/.test(s))p.wfin=s.match(/(black|gold|chrome|silver)\s+(wheels|rims)/)[1];
-  if(/14\s*(in|inch|")?\s*(big )?brake/.test(s))p.brk='bbk14';else if(/big brake|13\s*(in|inch|")?\s*brake/.test(s))p.brk='bbk13';
+  const noWheel=s.replace(/(black|gold|chrome|silver)\s+(wheels|rims)/g,'');
+  for(const c of Object.keys(COLORS).sort((a,b)=>b.length-a.length))if(new RegExp('\\b'+c+'\\b').test(noWheel)){p.paint=COLORS[c];break}
+  if(/candy/.test(s))p.finish='candy';else if(/satin|matte/.test(s))p.finish='satin';else if(/metallic/.test(s))p.finish='metallic';else if(/gloss/.test(s))p.finish='gloss';
+  if(m=s.match(/(\d{2})\s*(?:inch|in\b|")\s*(?:\w+\s+){0,2}(?:wheels|rims)/)||s.match(/\b(1[4-9]|2[0-2])s\b/))p.rim=+m[1];
+  if(m=s.match(/(\d{3})\/(\d{2})(?:\s*r\s*(\d{2}))?/)){p.tw=+m[1];p.ar=+m[2];if(m[3])p.rim=+m[3]}
+  if(/one wheel size|bigger wheel/.test(s))p.rim=Math.min(22,state.rim+1);
+  if(m=s.match(/(lower(?:ed)?|drop(?:ped)?)\D{0,6}(\d(?:\.\d)?)/))p.ride=-Math.min(4,+m[2]);else if(m=s.match(/(raise|lift)\D{0,8}(\d(?:\.\d)?)/))p.ride=Math.min(3,Math.max(-4,state.ride+ +m[2]));else if(/stock height/.test(s))p.ride=0;
+  if(m=s.match(/(\d{1,2})\s*%\s*tint/))p.tint=+m[1];else if(/lighter tint/.test(s))p.tint=Math.max(5,state.tint-25);
+  if(m=s.match(/(black|gold|chrome|silver)\s+(wheels|rims)/))p.wfin=m[1];
+  if(/14\s*(in|inch|")?\s*(big )?brake/.test(s))p.brk='bbk14';else if(/13\s*(in|inch|")?\s*(big )?brake|big brake/.test(s))p.brk='bbk13';else if(/stock brake/.test(s))p.brk='stock';
+  if(p.rim&&!p.ar){const tw=p.tw||state.tw;p.ar=Math.max(25,Math.min(75,Math.round(((27.4-p.rim)*25.4/2/tw*100)/5)*5))} // keep overall tire height near the sample setup
   return p}
-$('ai').addEventListener('submit',e=>{e.preventDefault();const t=$('aiText').value;if(/cabin|inside|interior view/.test(t.toLowerCase()))setView('cabin');const p=parse(t);$('patch').textContent=JSON.stringify({op:'update_build',changes:p,requires_fit_check:Object.keys(p).some(k=>['rim','tw','ar','ride','brk'].includes(k))},null,1);if(Object.keys(p).length)commit(p)});
 
-// render loop
-function size(){const w=view.clientWidth,h=view.clientHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
+// ---------- persistence across reloads ----------
+function save(){window.claude?.hot?.snapshot?.(()=>({state:snapshot(),versions,thread,mode,name,started:$('start').style.display==='none'}))}
+function size(){const w=view.clientWidth,h=view.clientHeight;if(!w||!h)return;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
 const ro=new ResizeObserver(size);ro.observe(view);
-apply();size();
+function boot(d){d=d||{};if(d.started){state={...BASE,...d.state};versions=d.versions||[];thread=d.thread||[];name=d.name||name;$('pname').textContent=name;$('start').style.display='none';setMode(d.mode||'build')}
+  apply();renderThread();size()}
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data);
 (function loop(){ctl.update();R.render(S,cam);requestAnimationFrame(loop)})();
 }
 </script>
 </body>
+</html>
