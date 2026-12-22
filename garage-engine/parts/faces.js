@@ -56,7 +56,7 @@ export const grilles = {
   blackout: { name: 'Black mesh', note: 'Gloss black, black frame', make: insert('mesh', { pitch: .026, duty: .26, mat: 'blackGloss', frame: 'blackGloss' }) },
 };
 // Parking lamp: a shallow bright box behind an upright-ribbed lens.
-const ribbed = r => { const b = bounds(r), l = []; for (let z = b[2] + .006; z < b[5]; z += .0085) l.push([z, b[1], z, b[4]]); return [...lamp(r, { depth: .02, inner: 'chromeDim' }), ['lensClear', sticks(r, l, .0024, .004, .002)]]; };
+const ribbed = r => { const b = bounds(r), l = []; for (let z = b[2] + .006; z < b[5]; z += .0085) l.push([z, b[1], z, b[4]]); return [...lamp(r, { cover: 'parkLens', depth: .02, inner: 'chromeDim' }), ['parkLens', sticks(r, l, .0024, .004, .002)]]; };
 // A grille shell that stands forward of the face: bright header, rows of fine upright bars.
 export const proud = (reg, { P = .030, head = .165, rows = 3, pitch = .0205, fr = .013, duty = .30, split = true, fill = 'upright', shell = 'chrome', mat = 'chromeDim' } = {}) => {
   const b = bounds(reg), y0 = b[1] + fr, yh = b[4] - (b[4] - b[1]) * head, y1 = yh - .006, zr = b[5] - fr, S = offset(reg, P), rh = (y1 - y0) / rows, F = (v, k) => { const y = v[k + 1], z = Math.abs(v[k + 2]); return Math.max(y0 - y, y - y1, z - zr); }, cross = [...Array(rows - 1)].map((_, i) => [0, y0 + rh * (i + 1), zr, y0 + rh * (i + 1)]);
