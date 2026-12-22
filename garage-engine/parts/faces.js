@@ -1,7 +1,7 @@
 // Front and rear styles. Everything is written in "face units" so any style fits any body:
 //   a = 0 at the centre line, 1 at the corner, above 1 wrapping onto the side;  b = 0 at the bottom, 1 at the top edge.
 import { bars, lamp, rail, barProfile, edge, setUV, flange, offset, merge, softBox, move, mirror, both, near, tube, slab, rot } from './kit.js';
-import { roundPoly, clip, refine, map, bounds, smooth, grid, facet, orient } from '../core/geom.js';
+import { roundPoly, clip, refine, map, bounds, smooth, clamp, grid, facet, orient, loops, resample } from '../core/geom.js';
 const R = (a0, b0, a1, b1, r) => [[a0, b0, r], [a1, b0, r], [a1, b1, r], [a0, b1, r]];
 const horiz = (v, k) => v[k + 1], vert = (v, k) => v[k + 2];
 const grille = (reg, c, { dir, pitch = .032, duty = .42, depth = .055, frame = 'chrome', fr = .011, mat = 'chrome', set = -.012, back = 'black' } = {}) => {
@@ -65,6 +65,20 @@ export const proud = (reg, { P = .030, head = .165, rows = 3, pitch = .0205, fr 
 };
 // Rectangular sealed beam with an upright-ribbed lens.
 const beam = r => { const b = bounds(r), w = b[5] - b[2], h = b[4] - b[1], ribs = []; for (let z = b[2] + .010; z < b[5] - .006; z += .0105) ribs.push([z, b[1] + h * .10, z, b[4] - h * .10]); return [...lamp(r, { depth: .040 }), ['glow', map(softBox(.012, h * .20, w * .30, 4, 10), (x, y, z) => { const c = (b[2] + b[5]) / 2 + z; return [Math.min(b[0], b[3]) + .024 + (b[3] - b[0]) * (c - b[2]) / w + x, (b[1] + b[4]) / 2 - h * .10 + y, c]; })], ['lensClear', sticks(r, ribs, .0022, .004, .002)]]; };
+
+// ---------- headlight swaps ----------
+// They fill whatever lamp opening the car has. Each gets the opening and the car's own lamp.
+const inset = (r, d) => { const P = loops(r).flatMap(l => resample(l, .010, l.closed)), D = (v, k) => { let b = 1; for (const p of P) b = Math.min(b, (v[k] - p[0]) ** 2 + (v[k + 1] - p[1]) ** 2 + (v[k + 2] - p[2]) ** 2); return d - Math.sqrt(b); }; return clip(refine(r, D, .012, 2), D); };
+const eyes = (r, size = .40, o = {}) => { const b = bounds(r), y = (b[1] + b[4]) / 2, h = b[4] - b[1]; let w0 = 9, w1 = -9; for (let k = 0; k < r.v.length; k += 10) if (Math.abs(r.v[k + 1] - y) < h * .2 && r.v[k + 3] < -.62) { const w = r.v[k + 2] + Math.max(0, r.v[k] - r.x0); w0 = Math.min(w0, w); w1 = Math.max(w1, w); } const n = clamp(Math.round((w1 - w0) / h * .62), 1, 3), s = (w1 - w0) / n; return [...Array(n)].map((_, i) => ({ w: w0 + s * (i + .5), y, r: Math.min(h, s) * size, in: .020, ...o })); };
+const strip = (r, t, w = .0028) => { const b = bounds(r), g = (b[5] - b[2]) * .10, y = b[1] + (b[4] - b[1]) * t; return sticks(r, [[b[2] + g, y, b[5] - g, y]], w, .004, -.006); };
+export const lamps = {
+  stock: { name: 'Factory' },
+  led: { name: 'LED projector', note: 'Black housing, light bar', make: r => [...lamp(r, { depth: .045, inner: 'blackGloss', units: eyes(r, .33), bezel: 'blackGloss' }), ['glow', strip(r, .13)]] },
+  halo: { name: 'Halo', note: 'Glowing ring, pick its color', make: r => [...lamp(r, { depth: .045, inner: 'blackGloss', units: eyes(r, .30) }), ['halo', edge(inset(r, .012), .0042, 8, -.008)]] },
+  crystal: { name: 'Crystal', note: 'Clear lens, chrome bowl', make: r => lamp(r, { depth: .045, inner: 'chrome', units: eyes(r, .40) }) },
+  smoked: { name: 'Smoked', note: 'Dark cover over the factory lamp', make: (r, own) => [...own(r), ['lensSmoke', offset(r, .006)]] },
+  yellow: { name: 'Yellow', note: 'French-style yellow glass', make: (r, own) => [...own(r), ['lensYellow', offset(r, .006)]] },
+};
 
 export const fronts = {
   executive: {

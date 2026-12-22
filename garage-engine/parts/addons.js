@@ -56,10 +56,27 @@ export const mirrors = {
 export const exhausts = {
   single: { name: 'Single', tips: [[-.50, .024]] }, dual: { name: 'Twin', tips: [[-.47, .030], [.47, .030]] }, quad: { name: 'Quad', tips: [[-.53, .032], [-.44, .032], [.44, .032], [.53, .032]] }, cannon: { name: 'Cannon', tips: [[-.46, .056]] }, side: { name: 'Side pipes', side: true }, oval: { name: 'Twin oval', tips: [[-.50, .036], [.50, .036]], wide: 1.9 },
 };
+// Everything from the tip forward is really there: tip, tailpipe, muffler, a pipe up over the axle, and the run under the floor.
 export function exhaust(c, id) {
-  const E = exhausts[id], o = []; if (!E) return o; const tip = r => [['chrome', lathe([[-.34, r * .9], [.0, r], [.006, r * 1.08], [.004, r * .92], [-.012, r * .90]], 36, 25)], ['black', lathe([[-.012, r * .90], [-.10, r * .86], [-.10, .0005]], 36, 25)]], place = (g, z) => { g = rot(g, 'y', Math.PI / 2); if (E.wide) g = map(g, (x, y, q) => [x, y, q * E.wide]); return move(g, c.d.L - .055 - c.d.body.tail.bow * .35, 0, z); };
-  if (E.side) { const a = c.archBox, y = c.f.botY(c.d.L / 2) - .012, z = c.W(c.d.L / 2) - .075, p = []; for (let i = 0; i <= 20; i++) p.push([lerp(a[0][1] + .08, a[1][0] - .10, i / 20), y, z + (i < 3 ? -(3 - i) * .03 : i > 18 ? (i - 18) * .012 : 0)]); return [['chrome', both(tube(p, .036, 16))]]; }
-  for (const [z, r] of E.tips) for (const [mat, g] of tip(r)) o.push([mat, move(place(g, z), 0, c.yR(0) - r * .35 + .004, 0)]); return o;
+  const E = exhausts[id], o = []; if (!E) return o; const { L } = c.d, box = c.archBox, axle = c.archMid(1), floor = c.f.botY, xt = L - .055 - c.d.body.tail.bow * .35, yt = c.yR(0) + .004, wide = E.wide ?? 1;
+  const bend = P => { const q = []; for (let i = 0; i < P.length - 1; i++) { const [a, b, e, f] = [P[Math.max(0, i - 1)], P[i], P[i + 1], P[Math.min(P.length - 1, i + 2)]]; for (let k = 0; k < 6; k++) { const t = k / 6; q.push([0, 1, 2].map(j => .5 * (2 * b[j] + (e[j] - a[j]) * t + (2 * a[j] - 5 * b[j] + 4 * e[j] - f[j]) * t * t + (3 * b[j] - a[j] - 3 * e[j] + f[j]) * t ** 3))); } } q.push(P.at(-1)); return q; };
+  const front = box[0][1] + .30, run = (x, s) => { // from the front of the muffler to the engine bay
+    const z = s * .215, y = q => floor(q) - .020; return [[x, y(x), s * .36], [x - .07, y(x) + .02, s * .27], [axle[0] + .14, axle[1] + .085, z], [axle[0], axle[1] + .105, z], [axle[0] - .14, axle[1] + .085, z], [axle[0] - .42, y(axle[0] - .42), z], [lerp(front, axle[0], .5), y(lerp(front, axle[0], .5)), z], [front, y(front), s * .15], [front - .20, floor(front - .20) + .05, s * .12]]; };
+  if (E.side) { // under the doors, fed by an elbow from the engine bay and kicked out ahead of the back wheel
+    const y = floor(L / 2) - .016, z = c.W(L / 2) - .072, x0 = box[0][1] + .10, x1 = box[1][0] - .10, p = bend([[x0 - .02, y + .055, .16], [x0 + .03, y + .012, z - .20], [x0 + .16, y, z - .02], [x0 + .30, y, z], [lerp(x0, x1, .5), y, z], [x1 - .12, y, z], [x1, y - .004, z + .035]]), e = p.at(-1), f = p.at(-3), a = Math.atan2(e[2] - f[2], e[0] - f[0]);
+    return [['chrome', both(tube(p, .036, 18))], ['chrome', both(move(rot(rot(lathe([[-.02, .036], [0, .0375], [.004, .036], [.002, .031]], 28, 25), 'y', Math.PI / 2), 'y', -a), ...e))], ['black', both(move(rot(rot(lathe([[.002, .031], [-.08, .030], [-.08, .0005]], 28, 25), 'y', Math.PI / 2), 'y', -a), ...e))], ['chromeDim', both(merge(...[.22, .78].map(t => move(softBox(.030, .012, .10, 5, 6), lerp(x0, x1, t), y + .036, z - .03))))]]; }
+  const x0 = box[1][1] + .07, len = Math.min(.46, Math.max(.22, xt - .30 - x0)), x1 = x0 + len;
+  for (const s of new Set(E.tips.map(t => Math.sign(t[0])))) {
+    const T = E.tips.filter(t => Math.sign(t[0]) === s), zm = s * Math.min(.44, Math.max(.36, T.reduce((q, t) => q + Math.abs(t[0]), 0) / T.length - .02)), low = floor((x0 + x1) / 2) - .022, ym = Math.max(low, low * .45 + (yt - .03) * .55);
+    o.push(['chromeDim', move(map(rot(lathe([[-len / 2, .001], [-len / 2, .058], [-len / 2 + .008, .064], [-len / 2 + .020, .062], [len / 2 - .020, .062], [len / 2 - .008, .064], [len / 2, .058], [len / 2, .001]], 40, 25), 'y', Math.PI / 2), (x, y, z) => [x, y, z * 1.55], (x, y, z) => [x, y, z / 1.55]), (x0 + x1) / 2, ym, zm)]);
+    const R = run(x0 + .02, s); R[0][1] = ym; R[0][2] = zm - s * .02; o.push(['chromeDim', tube(bend(R), .027, 14)]);
+    for (const [z, r] of T) {
+      const y = yt - r * .95, tip = (m, l) => { let g = rot(l, 'y', Math.PI / 2); if (wide !== 1) g = map(g, (a, b, q) => [a, b, q * wide]); o.push([m, move(g, xt, y, z)]); }; tip('chrome', lathe([[-.20, r * .82], [-.17, r], [0, r], [.006, r * 1.08], [.004, r * .92], [-.012, r * .90]], 36, 25)); tip('black', lathe([[-.012, r * .90], [-.10, r * .86], [-.10, .0005]], 36, 25));
+      const zo = zm + (z - zm) * .75; o.push(['chromeDim', tube(bend([[x1 - .02, ym, zo], [x1 + .03, ym, zo], [lerp(x1, xt - .19, .6), lerp(ym, y, .85), lerp(zo, z, .85)], [xt - .21, y, z], [xt - .15, y, z]]), r * .80, 16)]);
+    }
+    const h = xt - .24; o.push(['black', move(softBox(.022, Math.max(.03, floor(h) - yt + .03), .012, 5, 5), h, (floor(h) + yt) / 2, T[0][0])], ['black', merge(...[.2, .8].map(t => move(softBox(.026, .134, .205, 3, 14), lerp(x0, x1, t), ym, zm)))]);
+  }
+  return o;
 }
 
 // Cabin furniture, stretched to fit whichever body it goes in.

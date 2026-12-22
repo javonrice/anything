@@ -35,6 +35,6 @@ export default {
   slot: { nose: { y0: .20, y1: .682, bumper: .548, plate: .43 }, tail: { y0: .27, y1: 1.00, bumper: .640, plate: .80 } },
   cabinBox: { floor: .30, dash: 1.62, rowF: 2.23, rowR: 3.08, halfW: .70 },
   // Shared parts that fit this car. Anything not listed here is not offered for it.
-  rims: [15, 20], fits: { front: ['executive', 'sport'], rear: ['wraparound', 'lightbar'], grille: ['stock', 'billet', 'mesh', 'blackout'], hood: ['stock', 'vents', 'scoop'], spoiler: ['none', 'lip', 'ducktail', 'pedestal', 'gt'], flare: ['none', 'lip', 'bolt', 'wide'], mirrors: ['aero', 'slim'], roof: ['painted', 'black', 'glass'], exhaust: ['single', 'dual', 'quad', 'oval'], wheel: ['seven', 'five', 'split', 'mesh', 'turbine', 'dish'] },
+  fits: { front: ['executive', 'sport'], rear: ['wraparound', 'lightbar'], grille: ['stock', 'billet', 'mesh', 'blackout'], hood: ['stock', 'vents', 'scoop'], spoiler: ['none', 'lip', 'ducktail', 'pedestal', 'gt'], flare: ['none', 'lip', 'bolt', 'wide'], mirrors: ['aero', 'slim'], roof: ['painted', 'black'], sunroof: ['none', 'moon', 'steel', 'pano'], exhaust: ['single', 'dual', 'quad', 'oval'] },
   stock: { front: 'executive', rear: 'wraparound', wheel: 'seven', rim: 18, tireW: 225, roof: 'painted', trim: 'chrome', mirrors: 'aero', paint: 'green', exhaust: 'dual' },
 };
