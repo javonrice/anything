@@ -25,6 +25,12 @@ export const dressUp = { stock: ['As built', 'stock', 0, .4], chrome: ['Chrome',
 export const pipework = { stock: ['As built', 'stock', 0, .4], chrome: ['Chrome', '#eef0f2', 1, .07], steel: ['Stainless', '#b0aea9', 1, .26], ceramic: ['Silver coat', '#c3c7ca', .8, .42], gold: ['Heat gold', '#c79a4e', 1, .24], purple: ['Heat purple', '#6f5a9c', 1, .24], black: ['Black coat', '#19191b', .2, .6], wrap: ['White wrap', '#cdc6b4', 0, .95] };
 export const leads = { stock: ['As built', 'stock'], black: ['Black', '#1b1b1d'], red: ['Red', '#c01813'], orange: ['Orange', '#e8641a'], yellow: ['Yellow', '#f2a900'], green: ['Green', '#25a244'], blue: ['Blue', '#2257c4'], purple: ['Purple', '#6a2fc0'], pink: ['Pink', '#ec5fa6'], white: ['White', '#e8e8e4'] };
 export const bays = { black: ['Satin black', '#151517', 0, .55], body: ['Body color', null, 0, .3], white: ['White', '#e4e4df', 0, .4], gray: ['Gray', '#6f7478', 0, .45], silver: ['Silver', '#aeb2b6', .6, .4] };
+// Inside the cabin. "match" follows the main interior color.
+export const matching = { match: ['Match', 'match'], ...cloth };
+export const fabrics = { stock: ['As built'], velour: ['Velour'], cord: ['Corduroy'], leather: ['Leather'], velvet: ['Crushed velvet'], suede: ['Suede'], hounds: ['Houndstooth'] };
+export const woods = { walnut: ['Walnut', '#a86a35', 0, .34], burl: ['Burl', '#a4622b', 0, .16], maple: ['Light maple', '#c89a5c', 0, .30], brushed: ['Brushed metal', '#b9bcc0', 1, .34], turned: ['Engine turned', '#c4c7ca', 1, .24], carbon: ['Carbon', '#202226', .2, .30], piano: ['Gloss black', '#0b0b0c', .1, .10], pearl: ['Pearl white', '#e9e6de', .05, .14], body: ['Body color', null, .3, .20] };
+export const cabinLights = { off: ['Off', '#26282b'], ...halos };
+export const dialLights = { stock: ['As built', '#efece2'], ...halos };
 // Any list also takes a plain #rrggbb the customer picked.
 const isHex = id => /^#[0-9a-f]{6}$/i.test(id), dark = (h, k) => '#' + [1, 3, 5].map(i => Math.round(parseInt(h.slice(i, i + 2), 16) * k).toString(16).padStart(2, '0')).join('');
 export const swatch = (list, id) => list[id] ?? (isHex(id) ? ['Your color', id, ...(list === rimFinish ? [.6, .2] : list === cloth ? [dark(id, .38)] : [])] : Object.values(list)[0]);
@@ -33,3 +39,6 @@ export const known = (list, id) => !!list[id] || isHex(id);
 export const pearlOf = cfg => cfg.finish !== 'shift' ? null : (cfg.pearl === 'mine' ? [cfg.paint, cfg.pearl2, cfg.pearl3] : (pearls[cfg.pearl] ?? pearls.galaxy).slice(1)).map(k => swatch(paints, k)[1]);
 export const bodyHex = cfg => pearlOf(cfg)?.[0] ?? swatch(paints, cfg.paint)[1];
 export const rimHex = (cfg, id) => { const h = swatch(rimFinish, id)[1]; return h === 'top' ? swatch(vinyls, cfg.vinyl)[1] : h ?? bodyHex(cfg); };
+// Colors of the cabin, worked out from what the owner picked.
+const mix = (h, k, to = 255) => '#' + [1, 3, 5].map(i => Math.round(parseInt(h.slice(i, i + 2), 16) * (1 - k) + to * k).toString(16).padStart(2, '0')).join('');
+export function cabinLook(cfg) { const main = swatch(cloth, cfg.interior)[1], get = (id, own) => id === 'match' || id === undefined ? own : swatch(cloth, id)[1]; const pad = get(cfg.dashCol, mix(main, .10, 0)); return { hide: main, insert: get(cfg.insertCol, mix(main, .06)), pipe: get(cfg.pipeCol, mix(main, .22)), pad, carpet: get(cfg.rugCol, mix(main, .34, 0)), headliner: mix(main, .22), belt: mix(main, .55, 0) }; }
