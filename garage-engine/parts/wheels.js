@@ -1,4 +1,5 @@
 // Wheels and tyres. Built around the z axis with the outer face towards +z. One generator, many styles.
+import { strokes, lay } from './letters.js';
 import { ST, mesh, lathe, slab, merge, rot, move, map, tube, circle, softBox, facet, grid, clamp, cut, flange, lerp, offset, scale } from '../core/geom.js';
 const IN = .0254, PI2 = Math.PI * 2;
 const ring = (n, f, off = 0) => merge([...Array(n)].map((_, i) => rot(f(i), 'z', (i + off) / n * PI2)));
@@ -81,20 +82,25 @@ export const styles = {
   turbine: { name: 'Turbine', set: 'classic', note: 'Twenty angled blades', dish: .012, size: [15, 20], face: (R, o) => ring(20, () => spoke(.05, R + .004, t => .0075 + .006 * t, t => o - .01 + .008 * t, () => .024, .22, .9)) },
 };
 // d: rim diameter (in), w: width (mm), profile: sidewall as % of width
-export function wheel({ style = 'seven', own, rim = 17, width = 215, profile = 50, whitewall = 0, badge, brake = 'stock' }) {
-  const S = own ?? styles[style], [na, nb] = S.size ?? RIM, fit = (clamp(rim, na, nb) * IN / 2 - .020), grow = g => Math.abs(fit - rim * IN / 2 + .020) < 1e-6 ? g : scale(g, (rim * IN / 2 - .020) / fit, (rim * IN / 2 - .020) / fit, 1), Rr = rim * IN / 2, W = width / 1000, side = W * profile / 100, Ro = Rr + side, hw = W / 2, rw = hw * .92, lip = .012, zf = rw - .006, face = zf - .012 - (S.dish || 0), Ri = Rr - .020, o = {};
+export function wheel({ style = 'seven', own, rim = 17, width = 215, profile = 50, whitewall = 0, text = '', depth = 0, badge, brake = 'stock' }) {
+  const S = own ?? styles[style], [na, nb] = S.size ?? RIM, fit = (clamp(rim, na, nb) * IN / 2 - .020), grow = g => Math.abs(fit - rim * IN / 2 + .020) < 1e-6 ? g : scale(g, (rim * IN / 2 - .020) / fit, (rim * IN / 2 - .020) / fit, 1), Rr = rim * IN / 2, W = width / 1000, side = W * profile / 100, Ro = Rr + side, hw = W / 2, rw = hw * .92, lip = .012, zf = rw - .006, face = Math.max(zf - .012 - Math.max(-.012, (S.dish || 0) + depth * IN), .070 - rw), sink = Math.min(0, face + .010 - ((S.dish || 0) > .05 ? 0 : .012)), Ri = Rr - .020, o = {};
   const b = Math.min(.018, side * .3), bulge = .010, sw = (t) => [hw - .004 + bulge * Math.sin(t * Math.PI) - .010 * t * t, lerp(Rr + .004, Ro - b, t)], pr = [[rw - .02, Rr - .006]];
   for (let i = 0; i <= 8; i++) pr.push(sw(i / 8)); const sh = pr[pr.length - 1]; for (let i = 1; i <= 4; i++) { const a = i / 4 * Math.PI / 2; pr.push([sh[0] - b * (1 - Math.cos(a)), sh[1] + b * Math.sin(a)]); }
   const zt = pr[pr.length - 1][0], gr = []; for (const g of [.62, .22]) gr.push([zt * g + .005, Ro], [zt * g + .004, Ro - .007], [zt * g - .004, Ro - .007], [zt * g - .005, Ro]); const half = [...pr, ...gr], full = [...half, ...half.slice().reverse().map(([z, r]) => [-z, r])];
   o.tire = lathe(full, 72, 40, true);
-  if (whitewall) { const t0 = whitewall > 1 ? .12 : .42, t1 = whitewall > 1 ? .72 : .58; o.whitewall = lathe([...Array(7)].map((_, i) => { const p = sw(lerp(t0, t1, i / 6)); return [p[0] + .0012, p[1]]; }), 72, 80, true); }
-  const barrel = lathe([[zf - .035, Rr - .030], [zf - .018, Ri], [zf - .004, Ri + .004], [zf, Rr - .006], [zf, Rr + lip * .5], [zf - .008, Rr + lip], [zf - .02, Rr + .002], [-rw + .02, Rr + .002], [-rw, Rr + lip], [-rw, Rr - .006], [-rw + .02, Ri - .01], [face - .06, Ri - .03], [face - .02, Ri - .006], [zf - .035, Rr - .030]], 72, 25, true);
+  const ringOf = (t0, t1, k = .0012) => lathe([...Array(7)].map((_, i) => { const p = sw(lerp(t0, t1, i / 6)); return [p[0] + k, p[1]]; }), 72, 80, true);
+  if (whitewall === 4) { o.whitewall = ringOf(.10, .40); o.goldwall = ringOf(.475, .545, .0018); }
+  else if (whitewall === 3 || whitewall === 5) { // raised letters, read clockwise, once over the top and once under
+    const S0 = strokes(text || ' '), ra = Rr + .004, rb = Ro - b, mid = lerp(ra, rb, .56), h = Math.min((rb - ra) * .46, mid * 2.35 / Math.max(S0.w, 1)), on = lift => (turnBy) => (x, y) => { const r = mid + (y - .5) * h, a = Math.PI / 2 + turnBy - x * h / mid, t = (r - ra) / (rb - ra), z = sw(t)[0] + lift, dz = (sw(t + .02)[0] - sw(t - .02)[0]) / (.04 * (rb - ra)), l = Math.hypot(1, dz); return [[Math.cos(a) * r, Math.sin(a) * r, z], [-dz * Math.cos(a) / l, -dz * Math.sin(a) / l, 1 / l]]; };
+    const set = (w, lift) => merge(lay(S0.lines, w, on(lift)(0), .3), lay(S0.lines, w, on(lift)(Math.PI), .3)); o.letters = set(whitewall === 5 ? .30 : .21, .0014); if (whitewall === 5) o.lettersIn = set(.13, .0024); }
+  else if (whitewall) { const t0 = whitewall > 1 ? .12 : .42, t1 = whitewall > 1 ? .72 : .58; o.whitewall = lathe([...Array(7)].map((_, i) => { const p = sw(lerp(t0, t1, i / 6)); return [p[0] + .0012, p[1]]; }), 72, 80, true); }
+  const barrel = lathe([[Math.max(zf - .035, face - .018), Rr - .030], [zf - .018, Ri], [zf - .004, Ri + .004], [zf, Rr - .006], [zf, Rr + lip * .5], [zf - .008, Rr + lip], [zf - .02, Rr + .002], [-rw + .02, Rr + .002], [-rw, Rr + lip], [-rw, Rr - .006], [-rw + .02, Ri - .01], [Math.max(face - .06, .012 - rw), Ri - .03], [face - .02, Ri - .006], [Math.max(zf - .035, face - .018), Rr - .030]], 72, 25, true);
   o.lip = barrel; o.rim = grow(S.face(fit, face));
   o.hub = lathe([[face - .05, .062], [face - .008, .060], [face + .003, .052], [face + .004, .036]], 40, 25);
   o.cap = lathe([[face + .004, .037], [face + .010, .033], [face + .014, .02], [face + .015, .0005]], 32, 40);
   o.lugs = S.rivets ? rivets(Ri - S.rivets[1], face, S.rivets[0]) : style === 'wire' || S.wires || S.cover ? mesh() : ring(5, () => move(lathe([[-.004, .010], [.012, .0095], [.015, .006], [.0155, .0004]], 6, 25), .046, 0, face + (S.dish > .04 ? .001 : 0)));
   if (S.pocket) o.pocket = grow(S.pocket(fit, face)); if (S.spin) o.spin = grow(S.spin(fit, face)); if (S.cover) { o.hub = mesh(); o.cap = mesh(); } if (badge && S.badge) Object.assign(o, badge(face + (S.badge === true ? .0145 : S.badge)));
   if (style === 'wire') o.cap = merge(o.cap, ring(3, () => move(softBox(.075, .018, .012, 4, 6), .032, 0, face + .012)));
-  const B = brakes[brake] ?? brakes.stock, br = Math.min(Rr - .045, B.r), dp = [[-.02, .06], [-.02, br], [-.034, br], [-.034, .06]]; o.disc = B.drilled ? holes(br, 0, dp, 20, (x, y) => Math.hypot(x, y) < .085 ? 1 : Math.min(Math.hypot(x - (br - .014), y), Math.hypot(x - (br - .038), y - .010)) - .0042) : lathe(dp, 56, 25, true); o.caliper = move(facet(map(softBox(.055, .15, .07, 7, 10), (x, y, z) => { const a = y / .12; return [(br - .028 + x) * Math.cos(a), (br - .028 + x) * Math.sin(a), z - .027]; }), 40), 0, 0, 0);
+  const B = brakes[brake] ?? brakes.stock, br = Math.min(Rr - .045, B.r), dp = [[-.02, .06], [-.02, br], [-.034, br], [-.034, .06]]; o.disc = B.drilled ? holes(br, 0, dp, 20, (x, y) => Math.hypot(x, y) < .085 ? 1 : Math.min(Math.hypot(x - (br - .014), y), Math.hypot(x - (br - .038), y - .010)) - .0042) : lathe(dp, 56, 25, true); o.caliper = move(facet(map(softBox(.055, .15, .07, 7, 10), (x, y, z) => { const a = y / .12; return [(br - .028 + x) * Math.cos(a), (br - .028 + x) * Math.sin(a), z - .027]; }), 40), 0, 0, 0); if (sink < 0) for (const k of ['disc', 'caliper']) o[k] = move(o[k], 0, 0, sink);
   return { parts: o, radius: Ro, half: hw, all: S.all, trim: S.trim, chromeLip: S.chromeLip, chromeCap: S.chromeCap, darkLip: S.darkLip };
 }
