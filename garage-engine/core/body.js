@@ -32,14 +32,14 @@ export function body(d) {
   }
   const back = (r, s) => s >= r ? 0 : r - Math.sqrt(Math.max(0, r * r - (r - s) ** 2));
   const prof = [fn(nose.prof || 0, true), fn(tail.prof || 0, true)];
-  // bend the plain box ends into a nose and a tail
+  // bend the plain box ends into a nose and a tail. peak: [depth, half-width] of a pointed middle
   function warp(s, y, z) {
     let x = s; const w = W(s);
-    for (const [e, k] of [[nose, 0], [tail, 1]]) { const dist = k ? L - s : s; if (dist > e.reach) continue; const g = 1 - smooth(0, 1, dist / e.reach), m = (e.bow * Math.pow(Math.abs(z) / w, e.pow ?? 2.4) + prof[k](y)) * g; x += k ? -m : m; }
+    for (const [e, k] of [[nose, 0], [tail, 1]]) { const dist = k ? L - s : s; if (dist > e.reach) continue; const g = 1 - smooth(0, 1, dist / e.reach), pt = e.peak ? e.peak[0] * Math.min(1, Math.abs(z) / e.peak[1]) : 0, m = (pt + e.bow * Math.pow(Math.abs(z) / w, e.pow ?? 2.4) + prof[k](y)) * g;  x += k ? -m : m; }
     return x;
   }
   const P = [], S = [], put = (s, dz, dy, pinch) => P.push(section(s, dz, dy, pinch).map(([z, y, q]) => {
-    let zz = z; if (q > 1.2 && q < 3.9) { const a = Math.max(0, Math.min(archs[0](s, y), archs[1](s, y))); zz += flare * Math.exp(-((a / (B.flareW ?? .09)) ** (B.flareP ?? 2))) * smooth(1.2, 2.2, q) * (z > .3 ? 1 : 0) * (B.flareFade ? smooth(B.flareFade[0], B.flareFade[1], y) : 1); }
+    let zz = z; if (q > 1.2 && q < 3.9) { const a = Math.max(0, Math.min(archs[0](s, y), archs[1](s, y))); zz += flare * Math.exp(-((a / (B.flareW ?? .09)) ** (B.flareP ?? 2))) * smooth(1.2, 2.2, q) * (z > .3 ? 1 : 0) * (B.flareFade ? smooth(B.flareFade[0], B.flareFade[1], y) : 1); if (B.sculpt && z > .3) zz += B.sculpt(s, y) * smooth(1.05, 1.9, q); }
     return [warp(s, y, z), y, zz, q, s];
   }));
   const RN = B.rings ?? 12; const r0 = Math.max(nose.rz, nose.ry), r1 = Math.max(tail.rz, tail.ry);
@@ -65,6 +65,12 @@ export function body(d) {
   const cabin = grid(Q, { flip: true });
   return { lower, cabin, W, f, roof, by, bz, side, warp, cwarp, edgeR, s0, s1 };
 }
+
+// Where the wheels really sit. Some cars share a cabin but have a longer nose: `stretch` metres are let in between the front wheel and the door.
+export const axles = d => [d.FO - (d.stretch ?? 0), d.FO + d.WB];
+const ZONE = [1.460, 1.585], BAY = [1.205, 1.300], done = new WeakMap();
+export const stretchX = (d, x, [a, b] = ZONE) => x - (d.stretch ?? 0) * clamp((b - x) / (b - a), 0, 1), unstretchX = (d, x) => { const s = d.stretch ?? 0, [a, b] = ZONE; return x >= b ? x : x <= a - s ? x + s : b - (b - x) * (b - a) / (b - a + s); };
+export function stretched(d, m, engine) { let r = done.get(m); if (r) return r; const z = engine ? BAY : ZONE, k = (z[1] - z[0]) / (z[1] - z[0] + d.stretch), v = m.v.slice(); for (let i = 0; i < v.length; i += ST) { const x = v[i]; if (x >= z[1]) continue; v[i] = stretchX(d, x, z); if (x > z[0]) { const n = v[i + 3] * k, l = Math.hypot(n, v[i + 4], v[i + 5]) || 1; v[i + 3] = n / l; v[i + 4] /= l; v[i + 5] /= l; } } done.set(m, r = { ...m, v }); return r; }
 
 // ---------- flat views used for drawing cut lines ----------
 // Each returns a distance field over the surface, from an outline drawn in that view.

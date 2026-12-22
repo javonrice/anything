@@ -1,7 +1,8 @@
 // Builds a finished car from a vehicle recipe plus a list of choices.
 // Output: components [{id, part, mat, m}] where `part` is a neutral rig name any exporter can translate.
 import { ST, merge, mirror, both, cut, clip, refine, flange, offset, tris, move, rot, map, roundPoly, polyField, smooth, clamp, circle, lerp, bounds, grid, tube, loops, resample, softBox, facet, slab, lathe } from './geom.js';
-import { body, views, wheelArch } from './body.js';
+import { body, views, wheelArch, axles, stretched, unstretchX } from './body.js';
+export { axles };
 import { fronts, rears, grilles, lamps } from '../parts/faces.js';
 import { probe, rail, barProfile, edge, outline, near, setUV, bars } from '../parts/kit.js';
 import { spoilers, hoods, kits, kit, flares, flare, mirrors, exhausts, exhaust, interior } from '../parts/addons.js';
@@ -69,7 +70,7 @@ export function garage() { const store = {}; return { build: (d, c) => assemble(
 
 export function defaults(d) {
   const s = { grille: 'stock', lamps: 'stock', sunroof: 'none', brake: 'stock', lip: 'auto', paint2: 'graphite', finish: 'metallic', scheme: 'solid', hood: 'stock', kit: 'none', flare: 'none', spoiler: 'none', vinyl: 'bone', caliper: 'steel', whitewall: 0, interior: 'stone', plate: d.name.toUpperCase(), wheelFinish: 'silver', profile: 45, ...d.stock };
-  return fan({ car: d.id, paint: s.paint, paint2: s.paint2, finish: s.finish, pearl: 'galaxy', pearl2: 'violet', pearl3: 'turquoise', scheme: s.scheme, front: s.front, grille: s.grille, lamps: s.lamps, beam: 'warm', park: 'amber', halo: 'white', rear: s.rear, hood: s.hood, kit: s.kit, flare: s.flare, spoiler: s.spoiler, mirrors: s.mirrors, exhaust: s.exhaust, roof: s.roof, sunroof: s.sunroof, sunOpen: 0, vinyl: s.vinyl, trim: s.trim, tint: 25, wheel: s.wheel, wheelFinish: s.wheelFinish, lip: s.lip, caliper: s.caliper, brake: s.brake, rim: s.rim, tireW: s.tireW, profile: s.profile, whitewall: s.whitewall, height: 0, camber: 0, poke: 0, depth: 0, interior: s.interior, plate: s.plate, ...(d.inside ? { ...IN.inDefaults, ...d.inside.stock } : {}), badges: 'on', tireText: s.tireText ?? 'Street Radial', tireText2: s.tireText2 ?? 'Super S/R', letterStyle: s.letterStyle ?? 'wide', tread: s.tread ?? 'auto', stripe: s.stripe ?? 'gold', shine: 'satin', engine: d.bay ? s.engine : 'none', engineColor: 'stock', coverFin: 'stock', lidFin: 'stock', headerFin: 'stock', wires: 'stock', bayColor: 'black' });
+  return fan({ car: d.id, paint: s.paint, paint2: s.paint2, finish: s.finish, pearl: 'galaxy', pearl2: 'violet', pearl3: 'turquoise', scheme: s.scheme, front: s.front, grille: s.grille, lamps: s.lamps, beam: 'warm', park: s.park ?? 'amber', halo: 'white', rear: s.rear, hood: s.hood, kit: s.kit, flare: s.flare, spoiler: s.spoiler, mirrors: s.mirrors, exhaust: s.exhaust, roof: s.roof, sunroof: s.sunroof, sunOpen: 0, vinyl: s.vinyl, trim: s.trim, tint: 25, wheel: s.wheel, wheelFinish: s.wheelFinish, lip: s.lip, caliper: s.caliper, brake: s.brake, rim: s.rim, tireW: s.tireW, profile: s.profile, whitewall: s.whitewall, height: 0, camber: 0, poke: 0, depth: 0, interior: s.interior, plate: s.plate, ...(d.inside ? { ...IN.inDefaults, ...d.inside.stock } : {}), badges: 'on', tireText: s.tireText ?? 'Street Radial', tireText2: s.tireText2 ?? 'Super S/R', letterStyle: s.letterStyle ?? 'wide', tread: s.tread ?? 'auto', stripe: s.stripe ?? 'gold', shine: 'satin', engine: d.bay ? s.engine : 'none', engineColor: 'stock', coverFin: 'stock', lidFin: 'stock', headerFin: 'stock', wires: 'stock', bayColor: 'black' });
 }
 
 function context(d) {
@@ -79,7 +80,7 @@ function context(d) {
   c.archs = [wheelArch(d, 0), wheelArch(d, 1)]; c.archLine = k => c.archs[k].slice(0, -2).filter(p => p[1] > c.f.botY(p[0]) - .0).map(p => [p[0], p[1]]); c.archMid = k => [k ? d.FO + d.WB : d.FO, (k ? d.arch.rear : d.arch).y]; c.archBox = [0, 1].map(k => { const x = c.archs[k].map(p => p[0]); return [Math.min(...x), Math.max(...x)]; });
   const side = clip(base.lower, (v, k) => 1.2 - v[k + 8]), top = clip(base.lower, (v, k) => v[k + 8] - 1.6);
   c.sideZ = (x, y) => probe(side, 2, x, y)?.h ?? null; c.sideHit = (x, y) => probe(side, 2, x, y); c.deckY = (x, z) => probe(top, 1, x, Math.abs(z))?.h ?? c.f.top(x) - .02; c.hoodY = c.deckY;
-  c.trunkHalf = d.cuts.trunk[1][1] - .02; c.deck = back => { const x = L - d.body.tail.prof[d.body.tail.prof.length - 1][1] - back - .03; return { x, y: c.deckY(x, 0) }; };
+  c.real = x => unstretchX(d, x); c.trunkHalf = d.cuts.trunk[1][1] - .02; c.deck = back => { const x = L - d.body.tail.prof[d.body.tail.prof.length - 1][1] - back - .03; return { x, y: c.deckY(x, 0) }; };
   c.at = (kind, w, y) => { const p = outline(c, y, kind, { to: c.corner[kind === 'nose' ? 0 : 1] + .3, step: .02 }); let b = null, bd = 9; for (const q of p) { const e = Math.abs(q[2] - Math.min(w, 9)); if (q[2] > 0 && e < bd) { bd = e; b = q; } } return b; };
   c.clearWells = m => { for (const k of [0, 1]) { const [cx, cy] = c.archMid(k), [a, b] = c.archBox[k], r = (b - a) / 2 * 1.06, f = (v, q) => Math.min(r - Math.hypot(v[q] - cx, (v[q + 1] - cy) * .97), Math.abs(v[q + 2]) - c.wellIn + .008), x = bounds(m); if (x[3] < cx - r || x[0] > cx + r || x[1] > cy + r) continue; m = cut(m, f, 0, .03)[0]; } return m; }; // seats and carpet stop at the wheel wells
   c.kit = (...a) => kit(c, ...a); c.cabEdge = s => { const yr = base.roof(s), h = Math.max(.002, yr - base.by(s)); return base.side(s, yr - Math.min(d.cabin.crown ?? .04, h * .3)); };
@@ -103,6 +104,7 @@ function assemble(d, cfg, S) {
   out.push(...memo(S, { slot: 'bolt', key: K('kit', 'flare', 'spoiler', 'mirrors', 'exhaust', 'trim') }, () => bolt(c, cfg)));
   const E = cfg.badges !== 'off' && d.emblems; if (E) out.push(...memo(S, { slot: 'badge', key: K('front', 'grille', 'rear', 'roof') }, () => E.body(c, cfg)));
   const wheels = {}, live = new Map(); for (const q of CORNERS) { const u = corner(cfg, q), key = [u.wheel, u.rim, u.tireW, u.profile, u.whitewall, [0, 3, 5].includes(u.whitewall) ? cfg.tireText + '/' + cfg.tireText2 + '/' + cfg.letterStyle : '', cfg.tread, u.depth, cfg.brake, cfg.badges].join('|'), w = live.get(key) ?? top.wheels?.get(key) ?? wheel({ badge: E && E.wheel, style: u.wheel, own: partsFor(d, 'wheel')[u.wheel], rim: u.rim, width: u.tireW, profile: u.profile, whitewall: u.whitewall, text: cfg.tireText, text2: cfg.tireText2, letters: cfg.letterStyle, tread: cfg.tread, depth: u.depth, brake: cfg.brake }); live.set(key, w); wheels[q] = w; } top.wheels = live;
+  if (d.stretch) out.forEach((x, i) => { if (!x.set) out[i] = { ...x, m: stretched(d, x.m, x.part === 'engine') }; });
   return { comps: out, wheels, wheel: wheels.fl, ctx: c, hole: !!eng?.hole, rig: rig(c), ms: { base: t1 - t0, parts: performance.now() - t1 } };
 }
 
@@ -122,11 +124,11 @@ const PAINTED = (id, part, m, cfg, c, extraDepth = .02) => { // panel, split for
 function regions(c, m, style, kind, comps, trimMat, swap) {
   const nose = kind === 'nose', n = nose ? 0 : 1, C = c.corner[n], Y = nose ? c.yF : c.yR, x0 = nose ? 0 : c.d.L, end = nose ? 'f' : 'r', T = x => x === 'chrome' ? '~chrome' : x;
   for (const r of style.regions) {
-    let f; if (r.ring) { const [a, b, rad] = r.ring; f = (v, k) => Math.abs(v[k] - x0) > .9 ? 1 : Math.hypot(Math.abs(v[k + 2]) + Math.abs(v[k] - x0) - a * C, v[k + 1] - Y(b)) - rad; }
+    let f; if (r.field) f = r.field(c); else if (r.ring) { const [a, b, rad] = r.ring; f = (v, k) => Math.abs(v[k] - x0) > .9 ? 1 : Math.hypot(Math.abs(v[k + 2]) + Math.abs(v[k] - x0) - a * C, v[k + 1] - Y(b)) - rad; }
     else if (r.local) { const p = polyField(roundPoly(r.poly.map(([a, b, q]) => [a * C, Y(b), q ?? .004]))), w = c.local(kind); f = (v, k) => Math.abs(v[k] - x0) > .6 ? 1 : p(w(v, k), v[k + 1]); }
     else f = views[nose ? 'front' : 'rear'](roundPoly(r.poly.map(([a, b, q]) => [a * C, Y(b), q ?? .004])), x0);
     const [inn, rest] = cut(m, f, .005, .010); m = rest; if (!inn.i.length) continue;
-    const mid = !r.ring && r.poly.some(p => p[0] < 0), reg = Object.assign(inn, { x0, unit: u => ({ ...u, w: u.w * C, y: Y(u.b) }), scaled: k => { const [a, b, rad] = r.ring; return clip(inn, (v, j) => Math.hypot(v[j + 2] + Math.abs(v[j] - x0) - a * C, v[j + 1] - Y(b)) - rad * k); } });
+    const mid = !r.ring && !r.field && r.poly.some(p => p[0] < 0), reg = Object.assign(inn, { x0, unit: u => ({ ...u, w: u.w * C, y: Y(u.b) }), scaled: k => { const [a, b, rad] = r.ring; return clip(inn, (v, j) => Math.hypot(v[j + 2] + Math.abs(v[j] - x0) - a * C, v[j + 1] - Y(b)) - rad * k); } });
     (r.id === 'grille' && swap?.grille || /^lampF\d?$/.test(r.id) && swap?.lamp || r.make)(reg, r.make).forEach(([mat, g], i) => { if (!g.i.length) return; if (mid && !r.id.startsWith('lamp')) comps.push({ id: `${r.id}_${i}`, part: 'bumper_' + end, mat: T(mat), m: both(g) }); else for (const [s, h] of [['l', g], ['r', mirror(g)]]) comps.push({ id: `${r.id}_${i}_${s}`, part: `lamp_${end}${s}`, mat: T(mat), m: h }); });
   }
   if (style.extra) style.extra(c).forEach(([mat, g], i) => comps.push({ id: `bar_${end}_${i}`, part: 'bumper_' + end, mat: T(mat), m: g })); return m;
@@ -162,7 +164,7 @@ function lower(c, cfg, hole) {
   if (d.cuts.fuel) { const [x, y, r] = d.cuts.fuel;[a, m] = cut(m, views.side(circle(x, y, r, 36)), .004); P('fuel', 'body', mirror(a)); P('fuel_blank', 'body', a); }
   P('shell', 'body', both(m)); // folded lips around the wheel openings come with the shell edge
   // number plates sit on whatever face is there
-  for (const [k, b, x, s] of [['f', F.cover ? .40 : .15, 0, -1], ['r', Q.plate ?? .80, L, 1]]) { const y = k === 'f' && F.plateOn ? c.yF(F.plateOn.b) - F.plateOn.drop : (k === 'f' ? c.yF : c.yR)(b), w = .305 / 2, h = .152 / 2, on = k === 'f' && F.plateOn, g = probe(base.lower, 0, on ? c.yF(on.b) : y, .02, s > 0 ? 'max' : 'min'); const px = (g ? g.h : x) + s * (on ? on.out : .014), q = { v: [], i: s > 0 ? [0, 2, 1, 2, 3, 1] : [0, 1, 2, 2, 1, 3] }; for (const [dy, dz, u, vv] of [[-h, -w, 0, 0], [-h, w, 1, 0], [h, -w, 0, 1], [h, w, 1, 1]]) { const tl = k === 'r' ? (g ? -g.n[1] / Math.max(.3, Math.abs(g.n[0])) : 0) * dy : 0; q.v.push(px + tl, y + dy, dz, s, 0, 0, s > 0 ? 1 - u : u, vv, 0, 0); } o.push({ id: 'plate_' + k, part: k === 'f' ? 'bumper_f' : y > d.cuts.trunkFace.y0 ? 'trunk' : 'bumper_r', mat: 'plate', m: q }); }
+  for (const [k, b, x, s] of [['f', F.cover ? .40 : .15, 0, -1], ['r', Q.plate ?? .80, L, 1]]) { const y = k === 'f' && F.plateOn ? c.yF(F.plateOn.b) - F.plateOn.drop : (k === 'f' ? c.yF : c.yR)(b), w = .305 / 2, h = .152 / 2, on = k === 'f' && F.plateOn, g = probe(base.lower, 0, on ? c.yF(on.b) : y, .02, s > 0 ? 'max' : 'min'); const px = (g ? g.h : x) + s * (on ? on.out : k === 'r' && Q.plateOut || .014), q = { v: [], i: s > 0 ? [0, 2, 1, 2, 3, 1] : [0, 1, 2, 2, 1, 3] }; for (const [dy, dz, u, vv] of [[-h, -w, 0, 0], [-h, w, 1, 0], [h, -w, 0, 1], [h, w, 1, 1]]) { const tl = k === 'r' ? (g ? -g.n[1] / Math.max(.3, Math.abs(g.n[0])) : 0) * dy : 0; q.v.push(px + tl, y + dy, dz, s, 0, 0, s > 0 ? 1 - u : u, vv, 0, 0); } o.push({ id: 'plate_' + k, part: k === 'f' ? 'bumper_f' : y > d.cuts.trunkFace.y0 ? 'trunk' : 'bumper_r', mat: 'plate', m: q }); }
   return o.filter(x => x.m.i.length);
 }
 
@@ -208,6 +210,8 @@ function bolt(c, cfg) {
   // side moulding, split so each door carries its own piece
   const y = d.moulding === undefined ? .47 : d.moulding, a = c.archBox, sp = d.mouldingSpan, cutsX = [sp?.[0] ?? a[0][1] + .03, ...(y ? d.cuts.doors : []).flatMap(q => { const at = h => { const f = polyField(roundPoly(q.poly)), xs = []; for (let x = a[0][1]; x < a[1][0]; x += .004) if (f(x, h) < 0) xs.push(x); return [xs[0], xs.at(-1)]; }; return at(y); }), sp?.[1] ?? a[1][0] - .03];
   if (y && cfg.trim !== 'paint') for (let i = 0; i < cutsX.length - 1; i++) { const x0 = cutsX[i] + .006, x1 = cutsX[i + 1] - .006; if (!(x1 - x0 > .05)) continue; const m = rail(c, y, 'side', barProfile(.010, .026, .005), { from: x0, to: x1, out: .0 }), dn = i % 2 ? 'door_' + 'fr'[(i - 1) / 2] : null; if (!m.i.length) continue; o.push({ id: 'mould_l' + i, part: dn ? dn + 'l' : 'body', mat: T, m }, { id: 'mould_r' + i, part: dn ? dn + 'r' : 'body', mat: T, m: mirror(m) }); }
+  if (d.archTrim && cfg.trim !== 'paint' && !flares[cfg.flare]?.w) for (const k of [0, 1]) { const w = d.archTrim, line = c.archLine(k).map(([x, y]) => [x, y, (c.sideZ(x, y + .006) ?? c.W(x)) + .001]); o.push({ id: 'archtrim' + k, part: 'body', mat: T, m: both(tube(resample(line, .02), w, 6)) }); } // bright lip around the wheel openings
+  if (d.trims) add('trim', 'hood', d.trims(c, cfg).map(([m, g]) => [m === 'chrome' ? T : m, g]));
   if (d.sill && cfg.trim !== 'paint') o.push({ id: 'sill', part: 'body', mat: T, m: both(rail(c, d.sill.y, 'side', barProfile(.008, .016, .004), { from: d.sill.x[0], to: d.sill.x[1], out: 0 })) });
   return o;
 }

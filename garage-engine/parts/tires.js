@@ -42,8 +42,8 @@ function fill(out, holes, P) {
 }
 const cache = new Map(), LIM = 30;
 // One letter: points, its outlines (ink on the left), and a face fine enough to follow a curved sidewall.
-function letter(style, ch) {
-  const key = style + ch; if (cache.has(key)) return cache.get(key); const F = forms[style], R = F[ch] ?? F[ch.toUpperCase()] ?? F[' '], raw = R.slice(1).map(s => { const n = s.split(' ').map(Number), p = []; for (let k = 0; k < n.length; k += 2) p.push([n[k], n[k + 1]]); return p; });
+function letter(style, ch, own) {
+  const key = style + ch; if (cache.has(key)) return cache.get(key); const F = forms[style], R = own ?? F[ch] ?? F[ch.toUpperCase()] ?? F[' '], raw = R.slice(1).map(s => { const n = s.split(' ').map(Number), p = []; for (let k = 0; k < n.length; k += 2) p.push([n[k], n[k + 1]]); return p; });
   const deep = raw.map((p, i) => raw.filter((q, j) => j !== i && inside(q, p[0])).length), P = [], rings = raw.map((p, i) => { if (area(p) > 0 !== (deep[i] % 2 === 0)) p = p.slice().reverse(); const o = []; p.forEach((a, k) => { const b = p[(k + 1) % p.length], n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / LIM); for (let s = 0; s < n; s++) { P.push([lerp(a[0], b[0], s / n), lerp(a[1], b[1], s / n)]); o.push(P.length - 1); } }); return o; });
   let T = rings.flatMap((r, i) => deep[i] % 2 ? [] : fill(r, rings.filter((q, j) => deep[j] === deep[i] + 1 && inside(raw[i], raw[j][0])), P));
   for (let pass = 0; pass < 3; pass++) { const mids = new Map(), M = (a, b) => { if (Math.hypot(P[a][0] - P[b][0], P[a][1] - P[b][1]) <= LIM * 1.02) return -1; const k = min(a, b) * 65536 + max(a, b); if (!mids.has(k)) { P.push([(P[a][0] + P[b][0]) / 2, (P[a][1] + P[b][1]) / 2]); mids.set(k, P.length - 1); } return mids.get(k); }; T = T.flatMap(([a, b, c]) => { const e = [M(a, b), M(b, c), M(c, a)], n = e.filter(x => x >= 0).length; if (!n) return [[a, b, c]]; if (n === 3) return [[a, e[0], e[2]], [e[0], b, e[1]], [e[2], e[1], c], e]; if (n === 1) { const k = e.findIndex(x => x >= 0), [p, q, r] = [[a, b, c], [b, c, a], [c, a, b]][k]; return [[p, e[k], r], [e[k], q, r]]; } const k = e.findIndex(x => x < 0), [p, q, r] = [[a, b, c], [b, c, a], [c, a, b]][k], m1 = e[(k + 1) % 3], m2 = e[(k + 2) % 3]; return [[p, q, m1], [p, m1, m2], [m2, m1, r]]; }); if (!mids.size) break; }
@@ -63,6 +63,11 @@ function raise(line, at, { up, lip = 0, skirt, ring = 0, k }) {
       if (lip) join(edge, row(edge, 0, up - .00004), row(edge, lip, up - .00012)); join(edge, row(edge, lip, up - .00012, .9), row(edge, lip + skirt, -.0004, 2.2)); }
   }
   return [face, edge];
+}
+
+// A word cut from solid metal: flat on its back, centered, h tall, with beveled edges. outline is [advance, 'x y x y ...', ...] with capitals 100 high.
+export function solid(key, outline, h, depth, bevel = depth * .35) {
+  const L = letter('solid:', key, outline), k = h / 100, [f, e] = raise({ run: [[L, -L.w / 2]] }, (x, y, z, lean) => { const n = lean ? [lean[0], lean[1], .8] : [0, 0, 1], l = Math.hypot(...n); return [[x, y - h / 2, z], n.map(q => q / l)]; }, { up: depth, skirt: bevel, k }); return merge(f, e);
 }
 
 // ---------- the tire ----------

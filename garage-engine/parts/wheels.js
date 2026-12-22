@@ -2,7 +2,7 @@
 import { tire } from './tires.js';
 import { ST, mesh, lathe, slab, merge, rot, move, map, tube, circle, softBox, facet, grid, clamp, cut, flange, lerp, offset, scale } from '../core/geom.js';
 const IN = .0254, PI2 = Math.PI * 2;
-const ring = (n, f, off = 0) => merge([...Array(n)].map((_, i) => rot(f(i), 'z', (i + off) / n * PI2)));
+export const ring = (n, f, off = 0) => merge([...Array(n)].map((_, i) => rot(f(i), 'z', (i + off) / n * PI2)));
 // a spoke running from r0 to r1: w = half-width curve, z = face height curve, th = thickness
 function spoke(r0, r1, w, z, th, lean = 0, round = .35) {
   const P = [], N = 14; for (let i = 0; i <= N; i++) { const t = i / N, r = lerp(r0, r1, t), h = w(t), f = z(t), d = th(t), a = lean * t; const s = [[-h, f - d], [-h, f - h * round], [-h * .72, f], [h * .72, f], [h, f - h * round], [h, f - d], [-h, f - d]]; P.push(s.map(([y, q]) => [r * Math.cos(a) - y * Math.sin(a), r * Math.sin(a) + y * Math.cos(a), q])); }
@@ -14,9 +14,9 @@ function strut([r0, a0], [r1, a1], w0, w1, z0, z1, th, round = .4) {
   for (let i = 0; i <= N; i++) { const t = i / N, h = lerp(w0, w1, t), f = lerp(z0, z1, t), b = Math.min(h * round, th * .5), x = lerp(p[0], q[0], t), y = lerp(p[1], q[1], t); P.push([[-h, f - th], [-h, f - b], [-h * .76, f], [h * .76, f], [h, f - b], [h, f - th], [-h, f - th]].map(([k, z]) => [x + n[0] * k, y + n[1] * k, z])); }
   return facet(grid(P, {}), 28);
 }
-const band = (R, o, w = .030) => lathe([[o - .020, R - w], [o - .002, R - w + .001], [o, R - w + .004], [o, R - .004], [o - .004, R + .004]], 96, 30, true); // flat outer ring that the rivets sit on
+export const band = (R, o, w = .030) => lathe([[o - .020, R - w], [o - .002, R - w + .001], [o, R - w + .004], [o, R - .004], [o - .004, R + .004]], 96, 30, true); // flat outer ring that the rivets sit on
 const rivets = (R, o, n = 40) => ring(n, () => move(lathe([[0, .0042], [.0022, .0036], [.0032, .0004]], 8, 40), R, 0, o));
-const holes = (R, o, prof, n, field) => { const d = lathe(prof, 96, 40, true), f = (v, k) => { const a = Math.atan2(v[k + 1], v[k]), s = PI2 / n, b = a - Math.round(a / s) * s, r = Math.hypot(v[k], v[k + 1]); return field(r * Math.cos(b), r * Math.sin(b)); }, g = cut(d, f, 0, .008)[1]; return merge(g, flange(g, .016, [0, 0, 1])); };
+export const holes = (R, o, prof, n, field) => { const d = lathe(prof, 96, 40, true), f = (v, k) => { const a = Math.atan2(v[k + 1], v[k]), s = PI2 / n, b = a - Math.round(a / s) * s, r = Math.hypot(v[k], v[k + 1]); return field(r * Math.cos(b), r * Math.sin(b)); }, g = cut(d, f, 0, .008)[1]; return merge(g, flange(g, .016, [0, 0, 1])); };
 const box2 = (u, v, r) => Math.hypot(Math.max(u, 0), Math.max(v, 0)) + Math.min(Math.max(u, v), 0) - r; // rounded box
 // Any style can be made in any size from 13 to 32 inches. `size` is the range it was drawn for; outside it the face is scaled.
 export const RIM = [13, 32];
@@ -90,6 +90,7 @@ export function wheel({ style = 'seven', own, rim = 17, width = 215, profile = 5
   o.hub = lathe([[face - .05, .062], [face - .008, .060], [face + .003, .052], [face + .004, .036]], 40, 25);
   o.cap = lathe([[face + .004, .037], [face + .010, .033], [face + .014, .02], [face + .015, .0005]], 32, 40);
   o.lugs = S.rivets ? rivets(Ri - S.rivets[1], face, S.rivets[0]) : style === 'wire' || S.wires || S.cover ? mesh() : ring(5, () => move(lathe([[-.004, .010], [.012, .0095], [.015, .006], [.0155, .0004]], 6, 25), .046, 0, face + (S.dish > .04 ? .001 : 0)));
+  if (S.cap) o.cap = S.cap(fit, face);
   if (S.pocket) o.pocket = grow(S.pocket(fit, face)); if (S.spin) o.spin = grow(S.spin(fit, face)); if (S.cover) { o.hub = mesh(); o.cap = mesh(); } if (badge && S.badge) Object.assign(o, badge(face + (S.badge === true ? .0145 : S.badge)));
   if (style === 'wire') o.cap = merge(o.cap, ring(3, () => move(softBox(.075, .018, .012, 4, 6), .032, 0, face + .012)));
   const B = brakes[brake] ?? brakes.stock, br = Math.min(Rr - .045, B.r), dp = [[-.02, .06], [-.02, br], [-.034, br], [-.034, .06]]; o.disc = B.drilled ? holes(br, 0, dp, 20, (x, y) => Math.hypot(x, y) < .085 ? 1 : Math.min(Math.hypot(x - (br - .014), y), Math.hypot(x - (br - .038), y - .010)) - .0042) : lathe(dp, 56, 25, true); o.caliper = move(facet(map(softBox(.055, .15, .07, 7, 10), (x, y, z) => { const a = y / .12; return [(br - .028 + x) * Math.cos(a), (br - .028 + x) * Math.sin(a), z - .027]; }), 40), 0, 0, 0); if (sink < 0) for (const k of ['disc', 'caliper']) o[k] = move(o[k], 0, 0, sink);
