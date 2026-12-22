@@ -29,6 +29,9 @@ export const bays = { black: ['Satin black', '#151517', 0, .55], body: ['Body co
 export const matching = { match: ['Match', 'match'], ...cloth };
 export const fabrics = { stock: ['As built'], velour: ['Velour'], cord: ['Corduroy'], leather: ['Leather'], velvet: ['Crushed velvet'], suede: ['Suede'], hounds: ['Houndstooth'] };
 export const woods = { walnut: ['Walnut', '#a86a35', 0, .34], burl: ['Burl', '#a4622b', 0, .16], maple: ['Light maple', '#c89a5c', 0, .30], brushed: ['Brushed metal', '#b9bcc0', 1, .34], turned: ['Engine turned', '#c4c7ca', 1, .24], carbon: ['Carbon', '#202226', .2, .30], piano: ['Gloss black', '#0b0b0c', .1, .10], pearl: ['Pearl white', '#e9e6de', .05, .14], body: ['Body color', null, .3, .20] };
+// The colored stripe or thin line on a tire, and how the rubber is dressed: [name, color, roughness]
+export const stripes = { gold: ['Mustard gold', '#e6b01a'], red: ['Red', '#c8141a'], blue: ['Blue', '#1f55c4'], sky: ['Baby blue', '#8cc4ec'], green: ['Green', '#1f8f45'], purple: ['Purple', '#6b2fb8'], pink: ['Pink', '#f06aa6'], orange: ['Orange', '#ee6a12'], white: ['White', '#efece4'] };
+export const shines = { satin: ['Clean', '#3a3a3d', .52], matte: ['Dry', '#4a4a4b', .82], wet: ['Tire shine', '#1c1c1f', .24] };
 export const cabinLights = { off: ['Off', '#26282b'], ...halos };
 export const dialLights = { stock: ['As built', '#efece2'], ...halos };
 // Any list also takes a plain #rrggbb the customer picked.
